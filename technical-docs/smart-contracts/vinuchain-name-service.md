@@ -149,12 +149,11 @@ Active oracle parameters (from the 2026-05-18 testnet redeploy):
 | Source feed | CoinGecko price with VinuSwap V3 TWAP fallback agreement |
 
 The feed is refreshed by a scheduled workflow in `vinuchain-lists` that prices VC
-from CoinGecko and a guarded VinuSwap V3 TWAP, requires both sources to be
-fresh and within the configured deviation threshold for normal sends, and
-submits `VinuUsdOracle.setLatestAnswer(...)`. An emergency single-source flag
-exists for the case where CoinGecko or the guarded pool fallback is
-unavailable. The workflow is scheduled every hour at 17 minutes past the hour.
-GitHub skips many scheduled runs, so updates are often several hours apart.
+from CoinGecko, compares it with the VinuSwap V3 pools, and submits
+`VinuUsdOracle.setLatestAnswer(...)`. The pools are advisory: they are too thin
+to overrule CoinGecko. If CoinGecko is unavailable, a scheduled run uses the
+pool price, but only for a move of at most 20 %. The workflow is scheduled every hour at 17 minutes past the hour.
+GitHub skips some scheduled runs, so updates can be further apart than that.
 
 ### Key management
 
@@ -281,8 +280,9 @@ Common failure modes and their fixes:
 |---|---|---|
 | Oracle key secret missing from `vns-oracle-prod` env | Secret not set | Set the oracle-updater EOA key (owner `0xD77b…557e`) as the environment secret in the `vns-oracle-prod` GitHub Environment |
 | `CoinGecko/V3 TWAP deviation … bps exceeds N` | Pool TWAP and CoinGecko prices diverge by more than the cap | Set repo variable `VNS_ORACLE_MAX_DEVIATION_BPS` to widen the cap (e.g. `750`). Walking past `1000` requires script-level review. |
-| `Answer update deviation … bps exceeds N` | Trying to set an answer that moves the price more than `maxChangeBps` (default 20 %) in one step | The price is more than one update away and didn't come from CoinGecko, or the run was started by hand. A scheduled testnet run takes one step of at most 20 % by itself when the price is from CoinGecko. To catch up at once, check the price, then run the workflow by hand with `mode: send` and `step_recovery: true`, which moves the answer in up to five updates of at most 20 % each. A larger move needs a local run with `VNS_ORACLE_MAX_RECOVERY_STEPS` raised (at most 10). |
-| `Answer … is more than 2x away from another answer of the last 24 hours` | Scheduled updates may at most double or halve the price in 24 hours. The run stops here so that a person checks the price | Compare the VC price with other sources. If it is right, run the workflow by hand with `mode: send` and `step_recovery: true`; the limit starts again from that update. If it is wrong, leave the oracle alone: its price expires at `updatedAt + maxAge`, and registrations stop until the price is fixed |
+| `Answer update deviation … bps exceeds N` | The price is more than `maxChangeBps` (20 %) away, and the run was started by hand without `step_recovery`. Scheduled testnet runs take one step of at most 20 % by themselves | Wait for the scheduled runs. To catch up at once, check the price, then run the workflow by hand with `mode: send` and `step_recovery: true`, which moves the answer in up to five updates of at most 20 % each. A larger move needs a local run with `VNS_ORACLE_MAX_RECOVERY_STEPS` raised (at most 10) |
+| `Answer update deviation … and the price is from …, not CoinGecko` | CoinGecko gave no usable price, and the pool price alone is cheap to move | Wait: scheduled runs continue when CoinGecko is back. Don't use `step_recovery` before then |
+| `Answer … is more than 2x away from another answer of the last 24 hours` | Scheduled updates may at most double or halve the price in 24 hours. The run stops here so that a person checks the price | Compare the VC price with other sources. If it is right, run the workflow by hand with `mode: send` and `step_recovery: true`; the limit starts again from that update. If that run says the V3 TWAP guard failed, also tick `allow_single_source`. More than five steps need a local run, as above. If it is wrong, leave the oracle alone: its price expires at `updatedAt + maxAge`, and registrations stop until the price is fixed |
 | `Unable to price VC from CoinGecko or guarded V3 TWAP pools` | Both price sources unreachable | Trigger workflow_dispatch with `allow_single_source: true` if one source is up; otherwise wait for upstream recovery. |
 | Workflow stuck in `waiting` | Environment has required reviewers; nobody approved | An admin opens the Actions tab and approves the pending run. |
 
