@@ -58,12 +58,6 @@ sfcc.withdrawalPeriodTime()
 sfcc.withdrawalPeriodEpochs()
 ```
 
-You can retrieve a `requestID` via:&#x20;
-
-```
-sfcc.getWrRequests(delegator_address, validatorID, offset, limit)
-```
-
 ## Withdraw
 
 Finalize withdrawal request.

@@ -1,15 +1,11 @@
 # FAQ - Staking
 
-## FAQ - Staking
-
 ### How are staking rewards generated? <a href="#how-are-staking-rewards-generated" id="how-are-staking-rewards-generated"></a>
 
 The Staking Rewards on VinuChain consist of both network rewards and fees:
 
 * **Inflation on the VinuChain Network (Block Rewards):** The VinuChain network emits 0.75 VC per second. The Block rewards are distributed after each epoch (the epoch gas cap of 1,500,000,000 gas is reached, or 4 hours have elapsed since the previous epoch, whichever occurs first). Block rewards are distributed to validators and consequently shared amongst delegators. This implies that VC holders who choose not to stake will get diluted over time.
 * **Transaction Fees:** Each transaction processed by the network comes with transaction fees. Payback refunds are paid first. Then 30% of the base fee is burned, capped at what is left; priority tips are not burned. The SFC distributes 70% of the remainder between validators and their delegators, proportional to the validators' transactions reward weight. It pays the other 30% to no one. The Staking APR will vary with network usage, as the network gets busier the APR will rise and vice versa.
-
-Please note that the total annual rewards are divided by all active stakers; hence, as the amount of staked tokens goes up, the reward rate goes down.
 
 ### How are Staking Rewards Calculated? <a href="#how-are-staking-rewards-calculated" id="how-are-staking-rewards-calculated"></a>
 
@@ -21,19 +17,15 @@ No. Assuming no one else has access to your private key or seed phrase, nobody e
 
 ### **Can I lose my tokens when staking?** <a href="#can-i-lose-my-tokens-when-staking" id="can-i-lose-my-tokens-when-staking"></a>
 
-If you stake to a validator node that acts maliciously, **you could lose all your staked tokens**. You must choose the validator node wisely and make sure they are reputable. Slashing delegators as well, instead of only validators, is an essential part of network security. It makes it costly for a set of bad actors to take over the majority of the network.
+If you stake to a validator node that acts maliciously, **you could lose all your staked tokens**. You must choose the validator node wisely and make sure they are reputable. Slashing delegators as well, instead of only validators, is an essential part of network security. It makes it costly for a set of bad actors to take over the majority of the network. The validator itself never has access to your tokens.
 
 ### **How do I choose a reputable validator?** <a href="#how-do-i-choose-a-reputable-validator" id="how-do-i-choose-a-reputable-validator"></a>
 
 Most validators for VinuChain have active communities, websites, and Twitter accounts. Do your own research and ask around in the community as they will be able to help you.
 
-### **Can a validator run away with my funds?** <a href="#can-a-validator-run-away-with-my-funds" id="can-a-validator-run-away-with-my-funds"></a>
-
-No. In any case, a validator does not have access to any other tokens than their own. However, if a validator acts maliciously, all the funds staked to that node can be lost.
-
 ### **What happens if a validator goes offline?** <a href="#what-happens-if-a-validator-goes-offline" id="what-happens-if-a-validator-goes-offline"></a>
 
-If a validator node goes offline, it stops receiving rewards since it is not helping secure the network anymore. When it comes back online, the rewards resume.
+If a validator node goes offline, it stops receiving rewards since it is not helping secure the network anymore. When it comes back online, the rewards resume. If it stays offline too long (more than 7,200 missed blocks and at least about 5 days), it is [deactivated](../nodes-and-validators/troubleshooting.md#offline-node), and rewards resume only after it is reactivated.
 
 ### **Can I withdraw my delegation if a node goes offline?** <a href="#can-i-withdraw-my-delegation-if-a-node-goes-offline" id="can-i-withdraw-my-delegation-if-a-node-goes-offline"></a>
 

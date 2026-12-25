@@ -47,14 +47,7 @@ stakerInfoContract = web3.vc.contract(abi).at("0x6b39bcd174DddF5A17d065822BDC433
 personal.unlockAccount("VALIDATOR_WALLET_ADDRESS", "PASSWORD", 300)
 ```
 
-5. Call the `updateInfo` function of the `stakerInfoContract` (make sure you have enough VC on your wallet to cover the transaction fee)
-
-```
-stakerInfoContract.updateInfo("CONFIG_URL", 
-{ from: "VALIDATOR_WALLET_ADDRESS" })
-```
-
-Example:
+5. Call the `updateInfo` function of the `stakerInfoContract` with the URL of your own config file (make sure you have enough VC on your wallet to cover the transaction fee)
 
 ```
 stakerInfoContract.updateInfo("https://any.site/vinu/config.json", 
@@ -64,13 +57,7 @@ stakerInfoContract.updateInfo("https://any.site/vinu/config.json",
 6. Validate if you updated your info correctly
 
 ```
-stakerInfoContract.getInfo(STAKER_ID)
-```
-
-Example:
-
-```
-stakerInfoContract.getInfo(14)
+stakerInfoContract.getInfo(YOUR_VALIDATOR_ID)
 ```
 
 {% hint style="warning" %}

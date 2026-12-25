@@ -33,11 +33,7 @@ description: How to become a Validator / Install Node
 
 After installing a [Read-Only Node](read-only-node.md), you can upgrade to a VinuChain validator by registering your validator node on-chain. To do this, you need to have at least 200,000 VC to create a validator wallet. The wallet is the validator’s identity in the network which it uses to authenticate, sign messages, etc.
 
-A validator is a network participant responsible for confirming and validating transactions, producing new blocks, and securing the network's consensus protocol. Validators play a critical role in maintaining the integrity and security of the VinuChain blockchain.
-
-_**Validators receive block rewards for their contribution to the network.**_
-
-_**If you have not installed your**_ [_**Read-Only Node**_](read-only-node.md) _**yet, please begin at the previous page!**_
+A validator is a network participant responsible for confirming and validating transactions, producing new blocks, and securing the network's consensus protocol.
 
 ## Create a validator wallet
 
@@ -247,7 +243,7 @@ Close the Opera console window by typing “exit”.
 
 ### Restart your node in validator mode
 
-Before you run off celebrating, you need to **restart your node in validator mode**!
+Now **restart your node in validator mode**.
 
 Make sure your node is already synced to the latest block in read mode, and it's synced in --syncmode full.
 

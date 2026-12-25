@@ -15,7 +15,7 @@ Here are the network details to connect on Metamask / Trust Wallet:
 * Network Name: VinuChain
 * New RPC URL: [https://rpc.vinuchain.org](https://rpc.vinuchain.org)
 * Chain ID: 207
-* Currency symbol: VC&#x20;
+* Currency symbol: VC
 * Block Explorer URL: [https://vinuexplorer.org](https://vinuexplorer.org)
 
 Managed RPC endpoints from independent providers are listed under

@@ -4,9 +4,7 @@ description: VinuExplorer REST API
 
 # REST API
 
-## REST API
-
-REST API methods are used to render the UI.&#x20;
+REST API methods are used to render the UI.
 
 These can be accessed and used to get many types of information from [VinuExplorer](https://vinuexplorer.org).
 
