@@ -7,10 +7,11 @@
 #  - mojibake marker characters from mis-decoded UTF-8
 #  - duplicate manual anchor IDs
 #  - broken relative links in SUMMARY.md
+#  - code blocks that break when rendered or pasted
 # Run from the repo root: ./scripts/check-docs-consistency.sh
 set -u
 
-for cmd in dirname grep sed sort uniq; do
+for cmd in awk dirname find grep sed sort uniq; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "FAIL: required command not found: $cmd" >&2
     exit 127
@@ -58,21 +59,12 @@ if out=$(grep -rniE "$mojibake_pattern" --include='*.md' . --exclude-dir=.git); 
   err "mojibake marker found; re-save the affected text as UTF-8 or replace it with plain ASCII:"$'\n'"$out"
 fi
 
-# 6) vinuscan.com does not resolve. The registration expired 2026-07-06 and the
-#    name entered redemption period 2026-08-17, so every host under it (apex,
-#    www., mainnet., testnet., faucet., vinu-price.) returns NXDOMAIN — verified
-#    2026-08-19. That is how a dead staking link sat in staking/overview.md.
+# 6) vinuscan.com expired on 2026-07-06, was re-registered on 2026-09-23 and is
+#    parked for sale. Never link it again, even though it resolves.
 #    Explorer links belong on vinuexplorer.org / testnet.vinuexplorer.org; the
 #    staking UI is https://vinuchain.org/staking.
-#
-#    THIS CHECK IS CONDITIONAL, NOT PERMANENT. The domain is redeemable until it
-#    drops (~mid-September 2026) and the serving path behind it is intact, so if
-#    vinuscan.com is redeemed and resolving again, relax or delete this check
-#    rather than working around it. Confirm with:
-#        dig +short mainnet.vinuscan.com
-#    Background: vinuchain-ops-docs ops/incident-2026-08-19-vinuscan-domain-expiry.md
 if out=$(grep -rniE '[a-z0-9.-]*vinuscan\.com' --include='*.md' . --exclude-dir=.git); then
-  err "vinuscan.com link found; that domain does not resolve (expired 2026-07-06, in redemption since 2026-08-17). Use vinuexplorer.org / testnet.vinuexplorer.org for explorers, or https://vinuchain.org/staking for staking. If the domain has since been redeemed, relax check 6 instead of adding the link back:"$'\n'"$out"
+  err "vinuscan.com link found; that domain lapsed and is parked for sale. Use vinuexplorer.org / testnet.vinuexplorer.org for explorers, or https://vinuchain.org/staking for staking:"$'\n'"$out"
 fi
 
 # 7) Manual anchor IDs must be unique. Duplicate IDs can make GitBook route
@@ -92,10 +84,14 @@ if [ -n "$duplicate_ids" ]; then
 fi
 
 # 8) Secret-bearing examples must ignore local credentials and avoid key-bearing output.
-if ! grep -qE '^\.env$|^\.env\.\*$' .gitignore; then
-  err ".gitignore must ignore local .env credentials"
-fi
-if out=$(grep -rniE "password[[:space:]]*=[[:space:]]*['\"][^$'\"]+['\"]|\'(Decrypted Key:|Decrypted Wallet:|Encrypted Key:|Encrypted Wallet:|Create an account:|Create an account with a Private key:|Adding another account using private key:)" --include='*.md' technical-docs/web3-methods); then
+for pattern in '.env' '.env.*'; do
+  grep -qxF -- "$pattern" .gitignore || err ".gitignore must ignore local credentials: $pattern"
+done
+secret_pattern="password[[:space:]]*=[[:space:]]*['\"][^$'\"]+['\"]|['\"\`](Decrypted Key:|Decrypted Wallet:|Encrypted Key:|Encrypted Wallet:|Create an account:|Create an account with a Private key:|Adding another account using private key:)"
+for sample in "console.log('Decrypted Key:', key)" 'console.log(`Decrypted Key: ${key}`)'; do
+  grep -qiE "$secret_pattern" <<<"$sample" || err "check 8 no longer catches a printed key: $sample"
+done
+if out=$(grep -rniE "$secret_pattern" --include='*.md' technical-docs/web3-methods); then
   err "unsafe wallet secret example found:"$'\n'"$out"
 fi
 
@@ -123,6 +119,24 @@ done < <(grep -oE '\]\([^)]+\)' README.md | sed 's/^](//; s/)$//' | grep -Ev '^(
 while IFS= read -r target; do
   [ -f "$target" ] || err "SUMMARY.md links to missing file: $target"
 done < <(grep -oE '\]\([^)]+\)' SUMMARY.md | sed 's/^](//; s/)$//' | grep -v '^http')
+
+# 12) Code blocks must be closed, hold no hint boxes, and have nothing after a
+#     line-continuation backslash.
+out=$(find . -name '*.md' -not -path './.git/*' -exec awk '
+  function unclosed() { if (open) print file ":" start ": code block is never closed" }
+  FNR == 1 { unclosed(); open = 0; file = FILENAME }
+  { sub(/\r$/, "") }
+  /^[ \t]*```/ {
+    if (!open) { open = 1; start = FNR } else if ($0 ~ /^[ \t]*```+[ \t]*$/) open = 0
+    next
+  }
+  open && index($0, "{% hint") { print FILENAME ":" FNR ": hint box inside a code block" }
+  open && /\\[ \t]+$/ { print FILENAME ":" FNR ": space after a trailing backslash" }
+  END { unclosed() }
+' {} +)
+if [ -n "$out" ]; then
+  err "broken code block found:"$'\n'"$out"
+fi
 
 if [ "$fail" -ne 0 ]; then
   echo "docs consistency check FAILED"

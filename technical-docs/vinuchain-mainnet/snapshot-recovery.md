@@ -36,7 +36,7 @@ upgrade the binary normally per the
 
 ---
 
-## ⚠️ Read this before you touch anything
+## Read this before you touch anything
 
 **If your validator emitted events on the diverged chain, restoring a snapshot and
 validating again in the same epoch can produce a doublesign — and a doublesign
@@ -98,12 +98,15 @@ pidof opera || echo "stopped"
 
 ```bash
 DD=<your datadir>
-mkdir -p ~/vinu-identity-backup
-cp -a "$DD/keystore"          ~/vinu-identity-backup/ 2>/dev/null
-cp -a "$DD/go-opera/nodekey"  ~/vinu-identity-backup/ 2>/dev/null
-cp -a <your validator.env / password file> ~/vinu-identity-backup/ 2>/dev/null
+install -d -m 700 ~/vinu-identity-backup
+cp -a "$DD/keystore"          ~/vinu-identity-backup/
+cp -a "$DD/go-opera/nodekey"  ~/vinu-identity-backup/
+cp -a <your validator.env / password file> ~/vinu-identity-backup/
 ls -la ~/vinu-identity-backup
 ```
+
+If any `cp` prints an error, fix it before you continue. Only a node that never validated can
+lack a keystore or password file.
 
 Copy that directory somewhere off the machine as well.
 
@@ -207,9 +210,12 @@ curl -s -X POST https://rpc.vinuchain.org -H 'Content-Type: application/json' \
 #    hex string length 97516  ==  48,757 bytes
 
 # 4. same block hash as the public RPC at a fixed height
+#    pick a recent <HEIGHT> above 14709230, the snapshot's block
+<OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' <YOUR_IPC>
+<OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
 ```
 
-If `wrong event epoch hash` still appears, **stop and ask before continuing** — do not
+If `wrong event epoch hash` still appears, **stop and [ask](#getting-help) before continuing** — do not
 re-enable validation.
 
 ## Step 9 — Re-enable validation
@@ -253,7 +259,7 @@ full epoch. Then remove it to reclaim disk.
 
 ## Getting help
 
-Bring these when you ask:
+Ask in [Discord](https://discord.gg/vinu) or email [hello@vinuchain.org](mailto:hello@vinuchain.org), and bring these:
 
 - `opera version` output
 - your node's `vc.currentEpoch` vs the public RPC's

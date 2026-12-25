@@ -67,8 +67,8 @@ From the `APIs` dropdown menu choose `GraphQL.`
 You can also use your favourite http client:
 
 ```
-curl 'https://vinuexplorer.org/graphiql'
-  -H 'Authorization: Bearer YOUR_AUTH_TOKEN'
+curl 'https://mainnet.vinuexplorer.org/api/v1/graphql' \
+  -H 'Content-Type: application/json' \
   -d '{"query":"{transaction(hash:\"0x20f4e2074d120a5db1fc96a371a2eb4581ea71bc99e076376b8cc923abb71b3f\"){blockNumber toAddressHash fromAddressHash createdContractAddressHash value status nonce hash error gas gasPrice gasUsed cumulativeGasUsed id index input r s v}}"}'
 ```
 

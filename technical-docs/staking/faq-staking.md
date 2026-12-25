@@ -7,7 +7,7 @@
 The Staking Rewards on VinuChain consist of both network rewards and fees:
 
 * **Inflation on the VinuChain Network (Block Rewards):** The VinuChain network emits 0.75 VC per second. The Block rewards are distributed after each epoch (the epoch gas cap of 1,500,000,000 gas is reached, or 4 hours have elapsed since the previous epoch, whichever occurs first). Block rewards are distributed to validators and consequently shared amongst delegators. This implies that VC holders who choose not to stake will get diluted over time.
-* **Transaction Fees:** Each transaction processed by the network comes with transaction fees. 30% of transaction fees are burned. The remaining 70% of transaction fees are distributed between validators proportional to their transactions reward weight. The Staking APR will vary with network usage, as the network gets busier the APR will rise and vice versa.
+* **Transaction Fees:** Each transaction processed by the network comes with transaction fees. Payback refunds are paid first. Then 30% of the base fee is burned, capped at what is left; priority tips are not burned. The SFC distributes 70% of the remainder between validators and their delegators, proportional to the validators' transactions reward weight. It pays the other 30% to no one. The Staking APR will vary with network usage, as the network gets busier the APR will rise and vice versa.
 
 Please note that the total annual rewards are divided by all active stakers; hence, as the amount of staked tokens goes up, the reward rate goes down.
 

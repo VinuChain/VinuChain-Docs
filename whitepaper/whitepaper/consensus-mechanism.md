@@ -18,7 +18,7 @@ The Validators on the VinuChain network are incentivized not only by block rewar
 
 The Lachesis Consensus protocol, integral to this mechanism, uses Elliptic Curve Encryption Technology (ECC) for signing and verifying messages within the network. This technology enhances the security measures and ensures the integrity of all transactions processed within the network.
 
-For a more detailed insight into the workings of this mechanism, readers are encouraged to refer to the Lachesis consensus research paper ("OPERA: Reasoning about continuous common knowledge in asynchronous distributed systems", Cheng et al.), which describes the DAG-based BFT protocol underlying VinuChain's consensus layer.
+For a more detailed insight into the workings of this mechanism, readers are encouraged to refer to the Lachesis consensus research paper ("OPERA: Reasoning about continuous common knowledge in asynchronous distributed systems", [Choi et al., 2018](https://arxiv.org/abs/1810.02186)), which describes the DAG-based BFT protocol underlying VinuChain's consensus layer.
 
 ### 4.4 Byzantine Fault Tolerance
 
@@ -30,7 +30,7 @@ The Lachesis protocol used in the VinuChain network enhances the speed, security
 
 One type of attack that the Lachesis protocol successfully defends against is the Sybil attack. In a Sybil attack, a malicious actor attempts to control the network by creating a large number of pseudonymous identities to gain a disproportionate influence. The Lachesis protocol mitigates this risk by associating a 'weight' with each node based on the amount of VC token staked. This staking mechanism ensures that an attacker would need to control a significant portion of the total VC tokens to launch a successful attack, which would be prohibitively expensive and impractical.
 
-Another strength of the Lachesis protocol is its resistance to Double Spending attacks. In this type of attack, a malicious actor attempts to spend the same amount of cryptocurrency more than once. The asynchronous nature of the Lachesis protocol means that transactions are processed and confirmed in real-time, leaving a small window for a double-spending attempt. Furthermore, the Byzantine fault tolerance of the protocol guarantees that as long as the majority of the network's nodes are not compromised, such attacks are successfully averted.
+Another strength of the Lachesis protocol is its resistance to Double Spending attacks. In this type of attack, a malicious actor attempts to spend the same amount of cryptocurrency more than once. The asynchronous nature of the Lachesis protocol means that transactions are processed and confirmed in real-time, leaving a small window for a double-spending attempt. Furthermore, the Byzantine fault tolerance of the protocol guarantees that as long as faulty or malicious validators hold less than one-third of the staked VC, such attacks are successfully averted.
 
 ### 4.6 Future Security Challenges
 

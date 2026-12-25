@@ -8,7 +8,7 @@ description: Stake on VinuChain
 
 VinuChain uses a proof-of-stake consensus algorithm to validate transactions and secure the network. You can participate by staking your VC. In exchange, you are rewarded with VC tokens or zero gas transactions.
 
-To stake, you do not need any dedicated special hardware or device. You can do it directly from your phone or PC. While staking means locking up your tokens, they are still in your wallet and only you have access to them. You can unlock your funds at any time.
+To stake, you do not need any dedicated special hardware or device. You can do it directly from your phone or PC. Staked tokens move from your wallet to the SFC staking contract, and only your wallet can withdraw them. Withdrawing takes 1 day and 6 epochs, [unlocking early](faq-staking.md#can-i-unlock-my-delegation-before-the-lock-up-period-ends) costs a penalty, and you can [lose stake](faq-staking.md#can-i-lose-my-tokens-when-staking) if your validator is slashed.
 
 ## Staking parameters <a href="#staking-parameters" id="staking-parameters"></a>
 
@@ -57,8 +57,9 @@ epoch has no final snapshot yet. A mainnet epoch seals at most every 4 hours.
 
 Validators receive a **base reward** and **15% of delegator rewards** per epoch.
 
-* If a validator stake is locked, it receives 100% of the base reward.
+* If a validator stake is locked, it receives `lockRate` of the base reward.
 * If a validator stake is unlocked, it only receives 30% of the base reward.
+  * `lockRate` = 0.30 + 0.70 \* lock-up days / 365. That is 0.3268 for 14 days and 1 for 365 days.
   * `validatorStake` = the amount you have staked.
   * `epochDuration` = the epoch duration in seconds _(an epoch is approximately 4 hours / 14,400 seconds)._
   * `validatorEpochUptime` _=_ the epoch duration in seconds _(if validator was online for 100% of the time, otherwise pro-rata it)._
@@ -70,20 +71,20 @@ Validators receive a **base reward** and **15% of delegator rewards** per epoch.
 Total Validator Reward = Validator Reward + Delegator Fees
 
 Validator Reward per epoch (locked stake):
-validator_BaseReward = (epochDuration * baseRewardPerSecond) * [(validatorStake * (validatorEpochUptime/epochDuration)^2) / totalBaseRewardWeight]
+validator_BaseReward = (epochDuration * baseRewardPerSecond) * [(validatorStake * (validatorEpochUptime/epochDuration)^2) / totalBaseRewardWeight] * lockRate
 
 Validator Reward per epoch (unlocked stake):
 validator_BaseReward = (epochDuration * baseRewardPerSecond) * [(validatorStake * (validatorEpochUptime/epochDuration)^2) / totalBaseRewardWeight] * 0.30
 
-Delegator Fee per epoch (gets paid to Validator):
-delegator_Fee = (epochDuration * baseRewardPerSecond) * [(delegatorStake * (validatorEpochUptime/epochDuration)^2) / totalBaseRewardWeight] * 0.15
+Delegator Fee per epoch (gets paid to Validator; lockRate is the validator's own, 0.30 if unlocked):
+delegator_Fee = (epochDuration * baseRewardPerSecond) * [(delegatorStake * (validatorEpochUptime/epochDuration)^2) / totalBaseRewardWeight] * lockRate * 0.15
 ```
 
 ### Delegators
 
 Delegators receive a **base reward** **less** **15% fee sent to the validator** per epoch.
 
-* If a delegator stake is locked, it receives 85% _(100% - 15%)_ of the base reward per epoch.
+* If a delegator stake is locked, it receives `lockRate` x 85% _(100% - 15%)_ of the base reward per epoch: from 27.8% for 14 days to 85% for 365 days.
 * If a delegator stake is unlocked, it receives 25.5% _(30% x (100%-15%))_ of the base reward per epoch.
   * `delegatorStake` = the amount you have staked as a delegator.
   * `epochDuration` = the epoch duration in seconds _(an epoch is approximately 4 hours / 14,400 seconds)._
@@ -92,10 +93,8 @@ Delegators receive a **base reward** **less** **15% fee sent to the validator** 
   * `totalBaseRewardWeight` = a field in that epoch's on-chain snapshot — see [Reading epoch data](#reading-epoch-data).
 
 ```
-Total Delegator Reward = Delegator Reward + Delegator Fees
-
 Delegator Reward per epoch (locked stake):
-delegator_BaseReward = (epochDuration * baseRewardPerSecond) * [(delegatorStake * (validatorEpochUptime/epochDuration)^2) / totalBaseRewardWeight] * (1 - 0.15)
+delegator_BaseReward = (epochDuration * baseRewardPerSecond) * [(delegatorStake * (validatorEpochUptime/epochDuration)^2) / totalBaseRewardWeight] * lockRate * (1 - 0.15)
 
 Delegator Reward per epoch (unlocked stake):
 delegator_BaseReward = (epochDuration * baseRewardPerSecond) * [(delegatorStake * (validatorEpochUptime/epochDuration)^2) / totalBaseRewardWeight] * 0.30 * (1 - 0.15)

@@ -67,11 +67,9 @@ curl -s -X POST https://bundler-testnet.vinuexplorer.org/rpc \
 # -> ["0x0000000071727De22E5E9d8BAf0edAc6f37da032"]
 ```
 
-A bundler is simply an ERC-4337-aware relayer pointed at a node's RPC. To submit
-UserOperations on **mainnet**, run a bundler (e.g. Skandha) against the mainnet
-RPC `https://rpc.vinuchain.org`, or use any hosted bundler that supports
-VinuChain mainnet. The EntryPoint address and UserOperation flow are identical on
-both networks.
+A bundler is simply an ERC-4337-aware relayer pointed at a node's RPC. No
+bundler can submit UserOperations on mainnet until the EntryPoint is deployed
+there.
 
 ## Submitting a UserOperation
 
@@ -93,9 +91,8 @@ curl -s -X POST <bundler-endpoint> \
 
 SDKs such as [permissionless.js](https://docs.pimlico.io/permissionless),
 [userop.js](https://github.com/stackup-wallet/userop.js), and the
-[aa-sdk](https://accountkit.alchemy.com/) can be pointed at the VinuChain RPC
-(`https://rpc.vinuchain.org` for mainnet, `https://testnet-rpc.vinuchain.org` for
-testnet) and a bundler endpoint.
+[aa-sdk](https://accountkit.alchemy.com/) can be pointed at the VinuChain
+testnet RPC (`https://testnet-rpc.vinuchain.org`) and a bundler endpoint.
 
 ## Exploring UserOperations
 

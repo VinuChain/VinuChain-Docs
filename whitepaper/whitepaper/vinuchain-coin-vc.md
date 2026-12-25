@@ -7,7 +7,7 @@ The VinuChain Coin (VC) is both the governance and gas coin of the VinuChain Pro
 VC is both inflationary and deflationary.
 
 * Inflationary: A VC reward is issued to Validators for each new block.
-* Deflationary: 30% of every gas fee (paid as VC) is burned.
+* Deflationary: 30% of the base fee of each transaction (paid as VC) is burned.
 
 ### 7.2 Initial Distribution
 
@@ -26,16 +26,17 @@ _VC will be unlocked slowly over time as per the following chart:_
 
 <figure><img src="../../.gitbook/assets/image (7).png" alt=""><figcaption></figcaption></figure>
 
-There is no maximum supply, as each new block issues a small amount of new VC to incentivise Validators to secure the network (which may be offset by the VC burned from every gas fee).
+There is no maximum supply, as each new block issues a small amount of new VC to incentivise Validators to secure the network (which may be offset by the VC burned from base fees).
 
 ### 7.3 Gas Fees
 
 The gas fees (denominated in VC) within each validated block on VinuChain are distributed as follows:
 
-1. 70% VC to Validators
-2. 30% VC Burned
+1. Payback refunds are paid first, back to the sender.
+2. 30% of the base fee is burned, capped at what is left after the refund. Priority tips are not burned.
+3. The rest is recorded as the validator's fee earnings. The SFC staking contract issues 70% of that amount as rewards to validators and their delegators; the other 30% is never reissued.
 
-Users who stake to receive feeless transactions receive their eligible gas costs back per epoch, via the Payback fee-refund system.
+Users who stake to receive feeless transactions get their eligible gas costs back within the same transaction, up to a quota that accrues per epoch, via the Payback fee-refund system.
 
 {% hint style="info" %}
 **Implementation note — fee-refund timing.**

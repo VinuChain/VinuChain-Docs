@@ -16,6 +16,8 @@
 
 \[8] Fantom Foundation. (2019). Lachesis Consensus Algorithm. \[Online] Available at: https://fantom.foundation/lachesis-consensus-algorithm/ (Accessed: 22 July 2023).
 
+\[9] Choi, S.-M., Park, J., Nguyen, Q., Cronje, A., Jang, K., Cheon, H., Han, Y.-S., Ahn, B.-I. (2018). OPERA: Reasoning about continuous common knowledge in asynchronous distributed systems. \[Online] Available at: https://arxiv.org/abs/1810.02186 (Accessed: 26 December 2026).
+
 
 
 _These references are a crucial part of the VinuChain whitepaper and provide a sound scientific and technological basis for the concepts and mechanisms discussed throughout the paper._
