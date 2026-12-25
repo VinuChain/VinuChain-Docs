@@ -154,7 +154,7 @@ from CoinGecko, compares it with the VinuSwap V3 pools, and submits
 to overrule CoinGecko. If CoinGecko is unavailable, a scheduled run uses the
 pool price, but only for a move of at most 20 %. The workflow is scheduled every
 hour at 17 minutes past the hour.
-GitHub skips some scheduled runs, so updates can be further apart than that.
+GitHub skips many scheduled runs, so updates are often several hours apart.
 
 ### Key management
 
