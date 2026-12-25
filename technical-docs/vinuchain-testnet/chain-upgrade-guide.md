@@ -656,7 +656,7 @@ After the `VinuBLS12381` and `VinuLatestEVM` seals on 2026-06-03, live validator
    SNAPSHOT_URL="https://vinu-blockchain-genesis.s3.amazonaws.com/chaindata-snapshots/testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz"
    curl -LO "$SNAPSHOT_URL"
    # verify integrity
-   curl -L "$SNAPSHOT_URL.sha256" | sha256sum -c -
+   echo "56fb6ed4ca88f4fe202444180036b1a5920560d1879110716d6ae74befa2409d  ${SNAPSHOT_URL##*/}" | sha256sum -c -   # must print: OK
    tar -xzf "${SNAPSHOT_URL##*/}"
    rm "${SNAPSHOT_URL##*/}"
    ```
