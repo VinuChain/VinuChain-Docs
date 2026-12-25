@@ -1,32 +1,25 @@
 # Account Abstraction (ERC-4337)
 
-VinuChain supports [ERC-4337](https://eips.ethereum.org/EIPS/eip-4337) account
-abstraction, letting users transact through smart-contract accounts (paying gas
-via paymasters, batching calls, using custom signature schemes) without any
-change to the underlying protocol. The standard ERC-4337 stack lives at its
-canonical, cross-chain addresses, so existing tooling (account SDKs, bundler
-clients, paymaster services) works against VinuChain unmodified.
-
-ERC-4337 is **live on testnet today**. It is **not yet available on mainnet** — the
-contracts are not deployed there. Verified 2026-09-03: `eth_getCode` for the
-EntryPoint, the SimpleAccountFactory, and the Arachnid deterministic-deployment
-proxy all return `0x` (no code) on chain `207`.
-
-Mainnet gained the prerequisites with the [ELEMONT upgrade](../vinuchain-mainnet/chain-upgrade-guide.md)
-on 2026-08-29: Prague's **EIP-7702 set-code transactions** are now active
-(`vc_getRules` → `Upgrades.Prague` is `true`), and the canonical
-[Arachnid deterministic-deployment proxy](https://github.com/Arachnid/deterministic-deployment-proxy)
-transaction is allowlisted so the EntryPoint can be placed at its canonical
-address. Deploying the EntryPoint singleton is a separate CREATE2 step after that.
+[ERC-4337](https://eips.ethereum.org/EIPS/eip-4337) account abstraction lets users
+transact through smart-contract accounts: paying gas via paymasters, batching calls,
+or using custom signature schemes. The EntryPoint uses its canonical, cross-chain
+address, so existing tooling (account SDKs, bundler clients, paymaster services)
+works with it. The account factory has its own address on VinuChain, so pass
+that address to your SDK.
 
 ## Availability
 
 | Network | Chain ID | ERC-4337 | Notes |
 | --------- | ---------- | ---------- | --- |
-| Mainnet | 207 | **Not yet** | EntryPoint / factory not deployed (`eth_getCode` = `0x`). Prague has been active since 2026-08-29; the EntryPoint deployment is still pending. |
+| Mainnet | 207 | **Not yet** | The contracts are not deployed (`eth_getCode` = `0x`, checked 2026-12-26). |
 | Testnet | 206 | **Live** | EntryPoint v0.7 (16,035 bytes) and SimpleAccountFactory (2,288 bytes) deployed. |
 
-{% hint style="warning" %}
+Mainnet has been ready for it since the [ELEMONT upgrade](../vinuchain-mainnet/elemont-upgrade.md):
+the canonical
+[Arachnid deterministic-deployment proxy](https://github.com/Arachnid/deterministic-deployment-proxy)
+transaction is allowlisted, so the EntryPoint can be placed at its canonical address.
+What remains is to deploy the proxy, the EntryPoint and the factory.
+
 Check before you build against mainnet:
 
 ```bash
@@ -34,9 +27,8 @@ curl -s -X POST https://rpc.vinuchain.org -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","method":"eth_getCode","params":["0x0000000071727De22E5E9d8BAf0edAc6f37da032","latest"],"id":1}'
 # "0x" means the EntryPoint is not deployed on mainnet yet.
 ```
-{% endhint %}
 
-## Canonical contracts (deployed on testnet; canonical addresses reserved for mainnet)
+## Contract addresses
 
 | Contract | Address |
 | ---------- | --------- |
@@ -48,6 +40,9 @@ chains. It is deployed deterministically through the Arachnid
 deterministic-deployment proxy at
 `0x4e59b44847b379578588920cA78FbF26c0B4956C`, so the address is identical
 everywhere the proxy exists.
+
+The `SimpleAccountFactory` address is specific to VinuChain. SDKs default to a
+different factory that is not deployed here, so set this one explicitly.
 
 ## Bundlers
 
@@ -108,14 +103,15 @@ same account-abstraction views.
 
 ## How it works at the protocol level
 
-ERC-4337 needs two things from the chain, both delivered by ELEMONT:
+ERC-4337 runs entirely in contracts. The one thing it needs from the chain is a way
+to place the EntryPoint at its canonical CREATE2 address. The Arachnid
+deterministic-deployer transaction is pre-EIP-155 (chain-id-less). A node only
+admits such transactions over RPC when started with the
+`--rpc.allow-unprotected-txs` flag, which is **refused on mainnet (NetworkID
+207)** by a node-level guard. To still allow the canonical deployment, mainnet
+admits **only the single canonical Arachnid deployer transaction** (pinned by
+exact transaction hash) so the EntryPoint can be placed at its canonical
+address without otherwise relaxing replay protection.
 
-* **EIP-7702 set-code transactions** (Prague) let EOAs delegate to contract code.
-* **Placing the EntryPoint at its canonical CREATE2 address.** The Arachnid
-  deterministic-deployer transaction is pre-EIP-155 (chain-id-less). A node only
-  admits such transactions over RPC when started with the
-  `--rpc.allow-unprotected-txs` flag, which is **refused on mainnet (NetworkID
-  207)** by a node-level guard. To still allow the canonical deployment, mainnet
-  admits **only the single canonical Arachnid deployer transaction** (pinned by
-  exact transaction hash) so the EntryPoint can be placed at its canonical
-  address without otherwise relaxing replay protection.
+Separately, **EIP-7702 set-code transactions** (Prague) are active on both networks.
+They let an ordinary wallet address delegate to contract code. ERC-4337 does not need them.

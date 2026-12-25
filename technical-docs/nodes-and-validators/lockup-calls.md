@@ -14,17 +14,17 @@ Note that validator's stake must be locked up before validator's delegations can
 
 Delegation can be locked partially according to the specified amount.
 
-`lockupDuration` is lockup duration in **seconds**. Must be >= 14 days, <= 365 days
+`lockupDuration` is lockup duration in **seconds**. Must be >= 14 days, <= 365 days. Read the limits with `sfcc.minLockupDuration()` and `sfcc.maxLockupDuration()`.
 
 **Example:**
 
 * **To lock up for 14 days, `lockupDuration` = 86400 x 14 = 1209600**
 
-`lockupDuration` proportionally increases `lockup rate` for rewards.&#x20;
+`lockupDuration` proportionally increases `lockup rate` for rewards.
 
-* For 14 days, rewards are `30%+2.684931%` of the total reward rate.&#x20;
+* For 14 days, rewards are `30%+2.684931%` of the total reward rate.
 * For 365 days, rewards are `30%+70%` of the total reward rate.
-  * _`(30% + (0.00191780785714286 * Days))`_
+  * In general: `30% + 70% * days / 365`
 
 ```
 sfcc.lockStake(validatorID, lockupDuration, web3.toWei("amount", "vc"), {from: "0xAddress"})
@@ -32,30 +32,22 @@ sfcc.lockStake(validatorID, lockupDuration, web3.toWei("amount", "vc"), {from: "
 
 **Checks**
 
+* Amount is greater than zero
 * Amount is smaller or equal to `unlocked stake`
 * Previous lockup period (if any) must end before the new period starts.
 * `lockupDuration` >= 14 days
 * `lockupDuration` <= 365 days
 * Validator's lockup period must end after delegation's lockup period will expire
 * Validator is active
-
-**Min/Max**
-
-```
-#Minimum
-function minLockupDuration() public pure returns (uint256) {return 86400 * 14;}
-
-#Maximum
-function maxLockupDuration() public pure returns (uint256) {return 86400 * 365;}
-```
+* If you already have a lockup with this validator, even an expired one, settle its rewards first: call `stashRewards` until it reverts with `nothing to stash`, as in step 1 under [Unlock stake prematurely](#unlock-stake-prematurely). If too many epochs are unsettled, the call reverts with `unsettled rewards`.
 
 ### Re-lock stake
 
-Extend lockup period or increase lockup up stake.
+Increase the locked stake, extend the lockup period, or both. Each call must add some unlocked stake, even if you only want to extend.
 
-If user is already lockup up, the call will create a new lockup entry with parameters: lockedStake=`prevLockedStake+amount` and lockup duration=`newLockupDuration`.
+If the user already has a lockup, the call will create a new lockup entry with parameters: lockedStake=`prevLockedStake+amount` and lockup duration=`newLockupDuration`.
 
-**It is denominated in seconds. For a 365 days re-lock, you would input 31536000.**
+`newLockupDuration` is also in **seconds**. For a 365-day re-lock, use 31536000.
 
 Example:
 
@@ -69,12 +61,14 @@ sfcc.relockStake(validatorID, newLockupDuration, web3.toWei("amount", "vc"), {fr
 
 **Checks**
 
+* Amount is greater than zero
 * Amount is smaller or equal to `unlocked stake`
-* `lockupDuration` >= `previous lockupDuration` (if locked up). Note that `previous lockupDuration` is not `locked time remaining` but `lockup duration` of existing lockup.
+* The new lock must end no earlier than the current one (now + `newLockupDuration` >= current end time)
 * `lockupDuration` >= 14 days
 * `lockupDuration` <= 365 days
 * Validator's lockup period must end not earlier than delegation's lockup period will expire
 * Validator is active
+* If you already have a lockup with this validator, even an expired one, settle its rewards first: call `stashRewards` until it reverts with `nothing to stash`, as in step 1 under [Unlock stake prematurely](#unlock-stake-prematurely). If too many epochs are unsettled, the call reverts with `unsettled rewards`.
 
 ### Unlock stake prematurely
 

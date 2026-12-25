@@ -1,7 +1,5 @@
 # Overview
 
-## Overview
-
 There are two ways a user can stake their VC on VinuChain:
 
 1. **Stake for APY (delegating).**
@@ -15,9 +13,7 @@ When a user stakes for APY, they are delegating their VC to a validator to earn 
 
 VinuChain uses a **fluid staking** model where stakers either can stake without a lock-up period for the minimum APR or select a lock-up period between 14 to 365 days for an increased APR.
 
-The rewards percentage increases linearly with time, rewarding the most committed stakers more. This way, the reward schedule combines long-term sustainability for the network and flexibility for stakers.
-
-> Example:&#x20;
+> Example:
 >
 > Assuming you earn 6.00% on a stake of 1,000,000 VC, you'll receive 1,000,000 \* 0.06 \* (1-0.15) = 51000 VC  per year.
 
@@ -37,10 +33,8 @@ The Payback quota is dynamic to counteract spam:
 
 * The more VC staked for Payback by a single user, the more gas fee refunds that user will be entitled to.
 * The more VC staked for Payback in total from all users combined, the less gas fee refunds each user will be entitled to.
-* The minimum stake is only an eligibility floor, not a spam throttle that grows automatically. Each refunded transaction consumes that wallet's available Payback quota for the epoch; once the wallet's quota is exhausted, later transactions still pay normal gas and receive a partial refund or `feeRefund: 0x0` until quota accrues again.
+* The minimum stake is only an eligibility floor, not a spam throttle that grows automatically. Each refunded transaction consumes that wallet's available Payback quota for the epoch; once the wallet's quota is exhausted, later transactions still pay normal gas and receive a partial refund or `feeRefund: 0x0` until the next epoch.
 * When network congestion pushes the base fee above the chain-configured floor, Payback refunds are suppressed so fee escalation can still deter spam.
-
-The Payback initiative allows VinuChain to offer the advantage of zero fee transactions to willing users.
 
 <figure><img src="../../.gitbook/assets/image (13).png" alt=""><figcaption></figcaption></figure>
 
@@ -65,5 +59,3 @@ There are two ways to participate in staking
 | Minimum requirements | 0.01 VC                                                | 200,000 VC                                              |
 | Needed expertise     | None                                                   | DevOps                                                  |
 | Rewards              | Staking rewards minus a 15% fee to delegated validator | Staking rewards plus a 15% fee from delegators' rewards |
-
-[Running a validator node](../nodes-and-validators/become-a-validator.md) earns more rewards but requires active management and DevOps experience.

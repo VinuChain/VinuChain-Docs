@@ -47,7 +47,8 @@ wss://testnet-rpc.vinuchain.org:4100
 ### ELEMONT RPC Surface
 
 Both mainnet and testnet now expose the complete ELEMONT RPC surface. Mainnet
-moved to the `v2.0.49-elemont` binary in the 2026-08-29 upgrade window and
+moved to the `v2.0.49-elemont` binary in the
+2026-08-29 [ELEMONT upgrade](../vinuchain-mainnet/elemont-upgrade.md) and
 finished its activation seals on 2026-08-30, so `rpc_modules`,
 `vc_getPaybackBalance`, `eth_config` and `vc_config` now answer identically on
 both networks. Gating these calls on network is no longer necessary.
@@ -72,22 +73,12 @@ method-not-found (`-32601`). Use the standard `eth_*` methods for normal
 tooling; reach for `vc_*` specifically for `vc_getRules` and
 `vc_getPaybackBalance`.
 
-{% hint style="warning" %}
-**Status checked 3 September 2026:** `vc_getRules`, `vc_getPaybackBalance`, and
-`eth_config` / `vc_config` all work on **both** networks. Mainnet's ELEMONT
-activation began 2026-08-29 and completed at the final seal on 2026-08-30
-(block `14,707,397`); the earlier `-32601` responses on
-`https://rpc.vinuchain.org` no longer occur.
-
-Check before depending on one:
+To see which namespaces an endpoint exposes:
 
 ```bash
 curl -s -X POST https://rpc.vinuchain.org -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","method":"rpc_modules","params":[],"id":1}'
 ```
-
-See the [Mainnet Upgrade Guide](../vinuchain-mainnet/chain-upgrade-guide.md).
-{% endhint %}
 
 #### `vc_getPaybackBalance`
 

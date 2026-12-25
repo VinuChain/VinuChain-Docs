@@ -1,7 +1,8 @@
 # Deploy a Smart Contract
 
 VinuChain is a full EVM-compatible chain. Smart contracts written in Solidity
-deploy and run on VinuChain mainnet (chain 207) exactly as they do on Ethereum.
+deploy and run on VinuChain mainnet (chain 207) as they do on Ethereum, except
+for the blob features listed below.
 
 Deploying a smart contract involves sending a VinuChain transaction containing
 your compiled bytecode with no recipient address. You need VC to cover gas fees.
@@ -126,12 +127,12 @@ deployments, use [vinuexplorer.org](https://vinuexplorer.org)).
 
 ### Deployment using Remix
 
-To deploy a smart contract using **Remix** on the **VinuChain Testnet**, follow these simple steps:
+To deploy a smart contract using **Remix** on the **VinuChain Testnet**, follow these steps:
 
 1. Connect your Metamask wallet to the VinuChain Testnet.
 2. In the Environment option, select 'Injected Provider - Metamask.'
-3. Set the **network id** to **206**, which corresponds to the VinuChain Testnet's network id (mainnet is **207**).
-4. Once you initiate the smart contract deployment, it will be successfully deployed to the VinuChain Testnet.
+3. Check that Remix shows network **206**, the VinuChain Testnet (mainnet is **207**). It comes from the network selected in Metamask.
+4. Deploy the contract and confirm the transaction in Metamask.
 
 ## **Additional resources**
 
@@ -140,9 +141,8 @@ To deploy a smart contract using **Remix** on the **VinuChain Testnet**, follow 
 
 ## **Tools**
 
-* [Hardhat](https://hardhat.org/): A comprehensive development environment that facilitates editing, compiling, debugging, and deploying smart contracts using the Ethereum Virtual Machine (EVM).
-* [Truffle](https://www.trufflesuite.com/): An all-in-one development environment, testing framework, and asset pipeline tailored for blockchain projects utilizing the Ethereum Virtual Machine (EVM).
-* [Remix](https://remix.ethereum.org/): An Integrated Development Environment (IDE) enabling you to write, compile, debug, and deploy Solidity code directly in your web browser.
-* [Solidity](https://solidity.readthedocs.io/): A sophisticated, object-oriented, high-level language specifically designed for implementing smart contracts on various blockchain platforms.
-* [OpenZeppelin](https://github.com/OpenZeppelin/openzeppelin-contracts): Mitigate risks in your smart contract development by leveraging the battle-tested library of smart contracts provided by OpenZeppelin Contracts, compatible with Ethereum and other blockchain networks.
-* [thirdweb](https://thirdweb.com/): A comprehensive Web3 development framework that equips you with all the necessary tools to connect your applications and games with decentralized networks.
+* [Hardhat](https://hardhat.org/): compile, test, debug and deploy contracts from your computer.
+* [Remix](https://remix.ethereum.org/): write, compile, debug and deploy Solidity in your browser.
+* [Solidity](https://docs.soliditylang.org/): the contract language's documentation.
+* [OpenZeppelin](https://github.com/OpenZeppelin/openzeppelin-contracts): a library of reusable contracts.
+* [thirdweb](https://thirdweb.com/): tools to connect apps and games to a network.

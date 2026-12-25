@@ -55,7 +55,7 @@ gas and show `feeRefund: 0x0`.
 ### Quota is dynamic (anti-spam)
 
 The Payback quota a wallet accrues is **not** a flat per-stake allowance — it
-scales with the wallet's share of total stake and with elapsed time, and
+scales with the wallet's share of total stake and with epoch length, and
 shrinks as the total Payback stake across all users grows. In practice
 (see [Staking → Overview](../staking/overview.md)):
 
@@ -65,7 +65,7 @@ shrinks as the total Payback stake across all users grows. In practice
 * `minStake()` is only an **eligibility floor**, not an automatic spam
   throttle. Each refunded transaction consumes that wallet's available quota.
   Once exhausted, later transactions pay normal gas and receive a partial
-  refund or `feeRefund: 0x0` until quota accrues again.
+  refund or `feeRefund: 0x0` until the next epoch.
 
 You can read a wallet's current available quota directly with the
 `vc_getPaybackBalance` RPC method (below) — it returns the wei amount the node
@@ -80,8 +80,8 @@ would use as the refund cap for that wallet's next transaction.
 | **RPC** | `https://rpc.vinuchain.org` | `https://testnet-rpc.vinuchain.org` |
 | **Explorer** | [vinuexplorer.org](https://vinuexplorer.org) | [testnet.vinuexplorer.org](https://testnet.vinuexplorer.org) |
 
-> Feeless transactions are live on **both** networks, and **both** now run
-> `QuotaContractV2`, which adds receiver-funded staking (`stakeFor`/`unstakeFor`).
+> Feeless transactions are live on both networks. Both run `QuotaContractV2`, which
+> adds receiver-funded staking (`stakeFor`/`unstakeFor`).
 > Mainnet switched at the ELEMONT `PaybackV2` seal on 2026-08-29.
 >
 > **If you staked on the old mainnet proxy, your stake no longer earns fee
@@ -95,8 +95,8 @@ would use as the refund cap for that wallet's next transaction.
 
 The canonical ABIs are published in the ecosystem registry
 [Vinuchain-Lists](https://github.com/VinuChain/Vinuchain-Lists) under
-`contracts/vinuchain/` — `QuotaContractV2_abi.json` for the active Quota contract
-on **both** networks, and `QuotaContract_abi.json` for the retired V1 proxies
+`contracts/vinuchain/` — `QuotaContractV2_abi.json` for the active Quota contract,
+and `QuotaContract_abi.json` for the retired V1 proxies
 (with matching `.sol` sources). The node calls the same core methods on both, so
 the inline minimal ABI in the example below is enough to get started.
 
@@ -104,24 +104,21 @@ the inline minimal ABI in the example below is enough to get started.
 
 The Quota contract exposes the following developer-facing functions (the node
 recognizes `stake()`, `stakeFor(address)`, `unstake(uint256)`, and
-`unstakeFor(address,uint256)` as Payback-staking transactions). The core
-self-staking functions (`stake`/`unstake`/`withdrawStake`) and the receiver-funded
-`stakeFor`/`unstakeFor` pair all work on **both** networks, since mainnet and
-testnet both run `QuotaContractV2`:
+`unstakeFor(address,uint256)` as Payback-staking transactions):
 
 | Function | Signature | Notes |
 |---|---|---|
-| Stake for yourself | `stake() payable` | Credits `msg.sender`; `msg.value` is the staked VC. Both networks. |
-| Stake for another wallet | `stakeFor(address delegator) payable` | **Both networks** (V2). `msg.sender` funds and **keeps withdrawal ownership**; `delegator` receives the Payback quota credit. |
-| Unstake your own stake | `unstake(uint256 amount) → uint256 wrID` | Opens a withdrawal request; funds unlock after `holdTime()`. Both networks. |
-| Unstake third-party-funded stake | `unstakeFor(address delegator, uint256 amount) → uint256 wrID` | **Both networks** (V2). Only the funding wallet (the original `stakeFor` caller) may call this for that `delegator`. |
-| Complete a withdrawal | `withdrawStake(uint256 wrID)` | Callable once `block.timestamp ≥ unlockTime`. Both networks. |
+| Stake for yourself | `stake() payable` | Credits `msg.sender`; `msg.value` is the staked VC. |
+| Stake for another wallet | `stakeFor(address delegator) payable` | `msg.sender` funds and **keeps withdrawal ownership**; `delegator` receives the Payback quota credit. |
+| Unstake your own stake | `unstake(uint256 amount) → uint256 wrID` | Opens a withdrawal request; funds unlock after `holdTime()`. |
+| Unstake third-party-funded stake | `unstakeFor(address delegator, uint256 amount) → uint256 wrID` | Only the funding wallet (the original `stakeFor` caller) may call this for that `delegator`. |
+| Complete a withdrawal | `withdrawStake(uint256 wrID)` | Callable once `block.timestamp ≥ unlockTime`. |
 
 Read-only views used by the node and useful to dapps: `minStake()`,
 `getStake(address)`, `totalStake()`, `quotaFactor()`, `feeRefundBlockCount()`,
 `holdTime()`.
 
-> **`stakeFor` ownership (V2, both networks).** With `stakeFor(receiver)`, the *funding* wallet
+> **`stakeFor` ownership.** With `stakeFor(receiver)`, the *funding* wallet
 > supplies the VC and is the only party that can withdraw it (via
 > `unstakeFor(receiver, amount)`). The *receiver* gets the Payback quota for
 > transactions it signs but has **no claim** on the staked principal. This lets
@@ -143,7 +140,11 @@ curl -s -X POST https://rpc.vinuchain.org \
 * A non-zero `feeRefund` (e.g. `0x...`) is the wei amount that was credited
   back to the sender.
 * `feeRefund` is **absent or `0x0`** when no refund was granted (wallet not
-  eligible, quota exhausted, or refunds suppressed under congestion).
+  eligible, quota not accrued yet, quota exhausted, or refunds suppressed under
+  congestion). Right after you stake or add stake, quota restarts at 0 and
+  grows from your latest stake until the epoch seals, unless you also staked in
+  the previous epoch. In other epochs it depends on your share of the stake and
+  the length of the previous epoch. Poll `vc_getPaybackBalance` to see it.
 
 The field is also surfaced on `eth_getTransactionByHash` for the same
 transaction.
@@ -244,8 +245,8 @@ async function main() {
     console.log("staked in tx", tx.hash);
   }
 
-  // 2) Let quota accrue. Quota grows with elapsed time since staking, so a
-  //    freshly-staked wallet may show 0 for a short while. Poll vc_.
+  // 2) Let quota accrue. In the epoch where you stake or add stake, quota
+  //    starts at 0 and grows, so it may show 0 for a short while. Poll vc_.
   let available = 0n;
   for (let i = 0; i < 12; i++) {
     const hex = await send("vc_getPaybackBalance", [me, "latest"]);
@@ -255,7 +256,7 @@ async function main() {
     await new Promise((r) => setTimeout(r, 5000));
   }
   if (available === 0n) {
-    console.log("quota still 0 — accrues with time; re-run later to see a refund");
+    console.log("quota still 0; re-run later to see a refund");
   }
 
   // 3) Send an ordinary self-transfer. Pay gas normally; the refund comes back.
@@ -301,29 +302,6 @@ feeRefund  : 0.0000... VC
 net cost   : 0.0 VC
 fully feeless: the whole fee was refunded
 ```
-
-## FAQ
-
-**Why was my refund only partial?**
-The refund is capped at the wallet's available quota: `min(fee, quota)`. If the
-quota is smaller than `gasUsed × gasPrice`, you get a partial refund. Quota also
-shrinks as total network-wide Payback stake grows.
-
-**I staked but `feeRefund` is `0x0` — why?**
-Most commonly: (1) your stake hasn't reached `minStake()`; (2) quota hasn't
-accrued yet (it grows with elapsed time since your stake — poll
-`vc_getPaybackBalance`); (3) you've already consumed your quota; or (4) the
-network is congested and refunds are suppressed.
-
-**Who owns funds staked with `stakeFor`?**
-The funding wallet (the `stakeFor` caller) keeps ownership and is the only
-party that can withdraw, via `unstakeFor(receiver, amount)`. The receiver only
-gets the Payback quota for transactions it signs.
-
-**Can I send a transaction with `gasPrice: 0`?**
-No. Payback is a refund, not a fee waiver — the wallet must pay gas up front and
-is reimbursed afterward. Send a normal transaction and read the refund from the
-receipt.
 
 ## See also
 
