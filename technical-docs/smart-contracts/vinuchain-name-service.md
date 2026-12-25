@@ -157,8 +157,9 @@ pool price, but only for a move of at most 20 %.
 If CoinGecko's price is more than 20 % away, each scheduled run moves the stored
 price one step of at most 20 % towards it, so catching up can take several runs.
 Scheduled updates may at most double or halve the price in 24 hours; past that
-they stop until a person checks it. The updater enforces this limit, not the
-contract, and an update sent by hand restarts it.
+they stop until a person sends an update by hand or the price comes back within
+the limit. The updater enforces this limit, not the contract, and an update sent
+by hand restarts it.
 
 The workflow is scheduled every hour at 17 minutes past the hour. GitHub skips
 many scheduled runs, so updates are often several hours apart.
@@ -350,7 +351,7 @@ If the table above calls for a local run, add what you need to steps 2 and 3:
 
 The dry run shows the price and its source. It doesn't check the 20 % cap.
 
-After the manual refresh, restore the oracle key in the `vns-oracle-prod`
-GitHub Environment so the next scheduled cron tick succeeds without manual
+If the scheduled runs failed because the oracle key was missing, set it again in
+the `vns-oracle-prod` GitHub Environment so the next one succeeds without manual
 intervention.
 
