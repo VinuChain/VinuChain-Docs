@@ -45,8 +45,7 @@ SHA256: `969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31` (tip 
 ```bash
 # download, verify, extract  (needs zstd)
 (validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
-(validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst.sha256
-(validator)$ sha256sum -c mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst.sha256
+(validator)$ echo "969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31  mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst" | sha256sum -c -
 (validator)$ cd build && tar -I zstd -xf ../mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
 ```
 
@@ -56,16 +55,14 @@ SHA256: `969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31` (tip 
 
 #### Alternative: bootstrap from the regenerated genesis
 
-The snapshot above is the **fastest** path. The regenerated genesis is the
-**verifiable** one — its section hashes are compiled into the binary's
-`AllowedOperaGenesis`, so opera refuses to start on a tampered file. A snapshot's
-checksum lives beside the archive on the same bucket, so it can only be trusted as
-far as that bucket is.
+Use the snapshot above unless you need to build the chain data from genesis.
+`v2.0.49-elemont` doesn't have this file in its list of trusted genesis files, so
+opera won't check it for you. The command below checks its sha256 against the value on
+this page. Don't start the node unless it prints `OK`.
 
 ```bash
 (validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/genesis/elemont-20260829/vitainu-genesis-mainnet-elemont-20260830.g
-(validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/genesis/elemont-20260829/vitainu-genesis-mainnet-elemont-20260830.g.sha256
-(validator)$ sha256sum -c vitainu-genesis-mainnet-elemont-20260830.g.sha256
+(validator)$ echo "14021d4f64e395ed705b7adfb5a29c648cfef6ae4f52abe2a2eb563c369fddd8  vitainu-genesis-mainnet-elemont-20260830.g" | sha256sum -c -
 ```
 
 | | |
@@ -74,13 +71,19 @@ far as that bucket is.
 | sha256 | `14021d4f64e395ed705b7adfb5a29c648cfef6ae4f52abe2a2eb563c369fddd8` |
 | Exported from | epoch 7,896 / block 14,711,847 — after all five ELEMONT seals |
 
-Then start with `--genesis ./vitainu-genesis-mainnet-elemont-20260830.g` **instead of**
-`--datadir` pointing at an extracted snapshot. Replay takes considerably longer than
-extracting the snapshot; pick it when you want the binary to verify the source itself.
+For the first start, use a new, empty `--datadir` and add these flags to the run command
+below, which runs from `build/`:
 
-**Which to use:** snapshot for speed, genesis when you want end-to-end verification.
-Both produce the same node — you need one or the other, never both. Once a datadir
-exists, neither is read again (`Genesis is already written`).
+```bash
+--genesis ../vitainu-genesis-mainnet-elemont-20260830.g --genesis.allowExperimental
+```
+
+Without `--genesis.allowExperimental`, opera stops with `Genesis file doesn't refer to
+any trusted preset`. With it, opera logs that message as a security warning and carries
+on. Replay takes much longer than extracting the snapshot. Wait for `Applied genesis state`
+in the log. If the node stops before that, start it again with both flags: it replays from
+the beginning, or logs `Genesis is already written` if the replay had already finished.
+After either line, leave both flags off.
 
 
 

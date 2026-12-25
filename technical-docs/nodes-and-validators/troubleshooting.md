@@ -46,8 +46,7 @@ Always pass `-L` (follow redirects) and `-f` (fail loudly on an HTTP error):
 
 ```bash
 curl -fLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.49-elemont/opera-v2.0.49-elemont-linux-amd64
-curl -fLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.49-elemont/opera-v2.0.49-elemont-linux-amd64.sha256
-sha256sum -c opera-v2.0.49-elemont-linux-amd64.sha256
+echo "678040e9f88a98331a8cc32b7bf5b9e0ae4acdf84919390465eeee584b7f56c1  opera-v2.0.49-elemont-linux-amd64" | sha256sum -c -
 chmod 0755 opera-v2.0.49-elemont-linux-amd64
 ./opera-v2.0.49-elemont-linux-amd64 version
 ```

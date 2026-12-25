@@ -133,8 +133,7 @@ BASE=https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshot
 F=mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
 
 curl -fL -O "$BASE/$F"
-curl -fL -O "$BASE/$F.sha256"
-sha256sum -c "$F.sha256"        # must print: OK
+echo "969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31  $F" | sha256sum -c -   # must print: OK
 ```
 
 | | |

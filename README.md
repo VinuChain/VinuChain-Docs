@@ -29,7 +29,7 @@ description: Determinably Feeless, Lightning Fast, L1 EVM Network.
 ### DApps
 
 * [VinuSwap](https://vinuswap.org/)
-* [VinuFinance](https://vinufinance.app/)
+* [VinuFinance](https://vinuchain.vinuswap.org/lend)
 
 ### Socials
 
