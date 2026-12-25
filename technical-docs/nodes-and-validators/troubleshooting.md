@@ -23,16 +23,14 @@ Before restarting opera — whether after a crash, after a binary swap, or durin
 
 * `df -h /home` → **≥ 20 GiB free**. Opera's built-in watchdog gracefully shuts the node down at `available=<8 GiB` to prevent LevelDB corruption. A restart triggers compactions that consume roughly 1.5-2 GiB in the first 2-3 minutes (allocating scratch equal to the compacted tier). If you start with <10 GiB free, you may see `ERROR Low disk space. Gracefully shutting down Vinu to prevent database corruption.` within minutes of startup and have to clean up before retry.
 * `free -h` → swap not saturated. Swap thrash makes LevelDB open extremely slow and can tip a borderline-healthy restart into OOM.
-* `systemctl is-active vinu-opera.service` → `inactive` or `failed`. Never start a second opera process on a box that already has one running — two opera processes opening the same `datadir/chaindata/leveldb-fsh/` produces `LOCK: permission denied` on the slower loser, and can corrupt the winner if the loser gets partial write through.
+* `systemctl is-active opera` (use your own unit name) → `inactive` or `failed`. Never start a second opera process on a box that already has one running — two opera processes opening the same `datadir/chaindata/leveldb-fsh/` produces `LOCK: permission denied` on the slower loser, and can corrupt the winner if the loser gets partial write through.
 
 Common cleanup targets if you need to free space urgently:
 
 * `truncate -s 0 /var/log/syslog` — can reclaim 10+ GiB on boxes with unbounded syslog growth.
 * `journalctl --vacuum-size=200M` — quick journal trim.
-* `rm build/logs/opera_public_node.log.{2..7}.gz` — keeps the most recent rotated log as a post-crash artefact, drops the older ones.
+* Delete old rotated opera logs, but keep the most recent one in case you need it to look into a crash.
 * `apt-get clean` — typically 100-500 MiB.
-
-Context: the 2026-04-23 mainnet RPC recovery required exactly this sequence after opera's disk watchdog self-terminated a restarted node at 7.87 GiB free.
 
 ### 1.1 Reinstalling Opera
 
@@ -106,20 +104,20 @@ Note that
 
 ### **3.0 Multi-opera safety** <a href="#id-3.0-multi-opera-safety" id="id-3.0-multi-opera-safety"></a>
 
-The testnet validator box runs four opera processes (V1–V4) simultaneously against a shared on-disk `build/opera` binary. Any operation that affects "opera" on this box must treat the four as **independent processes**, not as one unit.
+If one host runs more than one opera process, treat each one as an **independent node**.
 
-**Never use `pkill -f opera` or `pkill opera.*vinu-testnet`.** Both kill all four validators at once. With 4-of-4 BFT quorum required for block production, a simultaneous stop halts the testnet. `systemctl stop vinu-validators` internally calls `pkill opera.*vinu-testnet` — **do not use it** for routine restarts.
+**Never use `pkill opera` on such a host**, or a service that does the same. It stops every validator at once. If together they hold a third or more of the active stake, the network stops producing blocks.
 
-Correct rolling-restart pattern:
+Restart them one at a time:
 
-1. `ps -eo pid,cmd | grep 'opera.*vinu-testnet' | grep -v grep` → capture the four PIDs + full argv.
-2. For each PID, snapshot argv: `cp /proc/$PID/cmdline /tmp/v$N.cmdline.bin` before signalling. On restart, replay via `readarray -d '' argv < /tmp/v$N.cmdline.bin` so the relaunch is byte-for-byte identical (130-char pubkeys are copy-paste hazardous).
-3. `kill -SIGINT $PID` on ONE validator at a time. SIGINT gives opera time for a clean LevelDB close; SIGKILL on an active LevelDB writer corrupts chaindata.
-4. Wait ≥ 20 seconds for the process to exit cleanly AND for the other three validators to recover quorum.
-5. Relaunch the stopped one via `nohup opera … &` with the snapshotted argv.
-6. Verify peer count and tip alignment before touching the next validator.
+1. `ps -eo pid,cmd | grep '[o]pera'` → note each PID and its full command line.
+2. Save the command line and working directory of the one you are restarting: `cat /proc/$PID/cmdline > "$HOME/node-$PID.cmdline.bin"` and `readlink /proc/$PID/cwd`. Keep one file per PID. Copying a 130-character public key by hand is error-prone.
+3. `kill -INT $PID`, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
+4. Wait at least 20 seconds, until the process has exited and the other validators are producing blocks.
+5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`.
+6. Check its peer count and that its tip matches the network before you touch the next one.
 
-The same principle applies on the mainnet RPC box: one opera process per host, signalled with SIGINT, never pkill.
+On a host with a single opera process, stop it with SIGINT or SIGTERM too, never SIGKILL.
 
 ### **3.1 How to rerun a node if it is stopped** <a href="#how-to-rerun-a-node-if-it-is-stopped" id="how-to-rerun-a-node-if-it-is-stopped"></a>
 
@@ -360,8 +358,11 @@ Removing p2p peer  req=true err="subprotocol error"     (~175 ms later)
 Build and verify the current release tag, following [Chain Upgrade Guide → Download and build](../vinuchain-testnet/chain-upgrade-guide.md#download-and-build-the-new-binary):
 
 ```bash
+# If $HOME/vinuchain-upgrade already exists from an earlier git build, skip the
+# clone and run `cd $HOME/vinuchain-upgrade && git fetch --tags` first. If it has
+# no .git (it came from the binary download), build from a fresh path instead.
 git clone https://github.com/VinuChain/VinuChain.git $HOME/vinuchain-upgrade
-cd $HOME/vinuchain-upgrade && git checkout v2.0.49-elemont && make opera
+cd $HOME/vinuchain-upgrade && git fetch --tags && git checkout v2.0.49-elemont && make opera
 ./build/opera version   # Expected: Version: 2.0.49-elemont
 ```
 
@@ -424,8 +425,8 @@ Once fully synced, stop **only the read node you started in step 3** (never `pki
 ```bash
 # Stop ONLY the read node started in step 3, by its recorded PID.
 kill -TERM "$(cat opera.pid)"
-# Wait for a clean exit (releases the datadir/IPC lock) before relaunch. If it never
-# exits, check the logs; only `kill -KILL "$(cat opera.pid)"` as a last resort.
+# Wait for a clean exit (releases the datadir/IPC lock) before relaunch. If it is
+# still running after 5 minutes, check the logs to find out why. Never send SIGKILL.
 while kill -0 "$(cat opera.pid)" 2>/dev/null; do sleep 1; done
 
 nohup ./opera \

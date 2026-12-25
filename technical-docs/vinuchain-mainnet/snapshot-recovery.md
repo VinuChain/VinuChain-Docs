@@ -83,12 +83,16 @@ validator cannot be recovered by anyone.
 
 ## Step 1 — Stop the node cleanly
 
+Systemd force-kills the node when `TimeoutStopSec` runs out (90 seconds by default). Make
+sure your unit allows 5 minutes first. Step 1 of "Upgrade day" in the
+[mainnet upgrade guide](chain-upgrade-guide.md) shows how to check and raise it.
+
 ```bash
 sudo systemctl stop <your-service>       # or: pkill -INT -x opera
 ```
 
 **Never `SIGKILL` (`kill -9`) opera.** A hard kill corrupts LevelDB and turns this into
-a multi-day resync. Wait for the process to exit on its own; give it up to 2 minutes.
+a multi-day resync. Wait for the process to exit on its own; give it up to 5 minutes.
 
 ```bash
 pidof opera || echo "stopped"

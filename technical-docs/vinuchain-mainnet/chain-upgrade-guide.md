@@ -7,10 +7,22 @@
 between 29 and 30 August 2026; the required mainnet client is now
 `v2.0.49-elemont`.
 
-This runbook still applies to a node **already running an ELEMONT binary**
-that is merely behind the tip: swap the binary in place and let it sync forward.
+This page is for a node **already running an ELEMONT binary** that is behind the
+tip. Swap the binary in place and let it sync forward. You only need these steps:
 
-It will **not** repair a node whose datadir predates the seals — whether it ran
+1. [Record the current launch and health state](#id-1.-record-the-current-launch-and-health-state)
+2. [Download and verify the published binary](#id-3.-download-and-verify-the-published-binary)
+3. [Stop the existing node cleanly](#id-1.-stop-the-existing-node-cleanly)
+4. [Install the verified binary atomically](#id-2.-install-the-verified-binary-atomically)
+5. [Start with the unchanged launch method](#id-3.-start-with-the-unchanged-launch-method)
+6. [Verify the immediate restart checkpoint](#id-4.-verify-the-immediate-restart-checkpoint)
+7. [Final verification](#final-verification)
+
+The other steps are a record of the 2026-08-29 move from `v2.0.0-rc.1`. Skip any
+check that expects `v2.0.0-rc.1`, which will fail on your node. The **GO** message,
+staggered restarts and waits between seals no longer apply.
+
+This page will **not** repair a node whose datadir predates the seals — whether it ran
 `v2.0.0-rc.1` through the activation window or was cleanly stopped before it.
 Booting `v2.0.49-elemont` on a pre-seal datadir stages the ELEMONT flags at that
 node's next *local* epoch seal, which the live chain already sealed under V1
@@ -40,29 +52,12 @@ feature and user-impact summary, see [ELEMONT Upgrade](elemont-upgrade.md).
 | --- | --- |
 | Network | VinuChain Mainnet |
 | Chain ID | `207` (`0xcf`) |
-| Existing client | `v2.0.0-rc.1` |
 | Target release | [`v2.0.49-elemont`](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.49-elemont) |
 | Release commit | `8b88cc49d11e56635385413fe8f9eaec1969c1ac` |
 | Published linux/amd64 SHA256 | `678040e9f88a98331a8cc32b7bf5b9e0ae4acdf84919390465eeee584b7f56c1` |
 | Public comparison RPC | `https://rpc.vinuchain.org` |
 
 ## Before you start
-
-{% hint style="info" %}
-**Everything from here to [Final verification](#final-verification) is the
-coordinated 2026-08-29 cutover, retained as a record.** It is written for the
-`v2.0.0-rc.1` → `v2.0.49-elemont` migration, so its pre-flight baselines,
-requirement rows, and backup checks all assert `v2.0.0-rc.1`, and its bullets
-still carry the **GO** message and staggered-restart rules that applied on the
-day. None of that is live guidance now.
-
-If you are on an ELEMONT binary and merely behind the tip, the only steps you
-need are [Install the verified binary atomically](#id-2.-install-the-verified-binary-atomically)
-and [Start with the unchanged launch method](#id-3.-start-with-the-unchanged-launch-method);
-skip the `v2.0.0-rc.1` assertions, which will fail on your node. If your datadir
-predates the seals, stop and use
-[Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md).
-{% endhint %}
 
 You need shell access as the node operator, permission through `sudo` or root to
 stop the service and replace its executable, Bash, `curl`, Python 3, `awk`,
@@ -83,14 +78,15 @@ bash
 test -n "$BASH_VERSION"
 ```
 
-Do not run these blocks directly under `sh`; they use Bash features such as
+Blocks in parentheses run in a subshell, so a failed check stops that block without
+closing your session. Go on only when the block ends with `BLOCK PASSED`. Do not run these blocks directly under `sh`; they use Bash features such as
 `pipefail`, here-strings, and brace expansion. After completing the guide, type
 `exit` once to return to the original `sh` session.
 
 This is not a container deployment procedure. If the binary lives inside a
 container, do not improvise from the native commands: require a
 deployment-specific runbook with the exact image digest, stop/start commands,
-health checks, and pre-seal rollback. The configuration, seal, and canonical
+and health checks. The configuration, seal, and canonical
 chain checkpoints on this page still apply.
 
 In the commands below, replace:
@@ -145,20 +141,23 @@ Then record the selected process:
 
 ```bash
 ps -o user= -p "$OPERA_PID"
-readlink -f "/proc/$OPERA_PID/exe"
-readlink -f "/proc/$OPERA_PID/cwd"
+sudo readlink -f "/proc/$OPERA_PID/exe"
+sudo readlink -f "/proc/$OPERA_PID/cwd"
 tr '\0' ' ' < "/proc/$OPERA_PID/cmdline"; printf '\n'
-tr '\0' '\n' < "/proc/$OPERA_PID/environ" | sed -n 's/^HOME=/HOME=/p'
+sudo cat "/proc/$OPERA_PID/environ" | tr '\0' '\n' | sed -n 's/^HOME=/HOME=/p'
 ```
 
 Record the old binary's effective storage and RPC configuration with the same
 OS user, `HOME`, `--config`, and `--datadir` flags as the running process:
 
 ```bash
+(
 set -euo pipefail
 sudo -u <NODE_USER> -- env HOME="<NODE_HOME>" \
   <OPERA> <EXISTING_CONFIG_STORAGE_RPC_FLAGS> dumpconfig \
   | grep -E '^(DataDir|IPCPath|HTTPHost|HTTPPort|WSHost|WSPort|TxIndex) ='
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Omit `sudo -u <NODE_USER> -- env HOME="<NODE_HOME>"` if this shell already runs
@@ -227,6 +226,7 @@ The published linux/amd64 binary is the recommended path. It does not require a
 Go installation.
 
 ```bash
+(
 set -euo pipefail
 test "$(uname -m)" = x86_64
 ELEMONT_GLIBC_VERSION=$(getconf GNU_LIBC_VERSION | awk '{print $2}')
@@ -249,6 +249,8 @@ printf '%s\n' "$ELEMONT_STAGED_VERSION"
 grep -Fq 'Version: 2.0.49-elemont' <<<"$ELEMONT_STAGED_VERSION"
 grep -Fq 'Git Commit: 8b88cc49d11e56635385413fe8f9eaec1969c1ac' \
   <<<"$ELEMONT_STAGED_VERSION"
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Expected: `x86_64`, glibc `2.34` or newer, checksum `OK`, and
@@ -260,10 +262,13 @@ Now inspect the **effective new-binary configuration** without starting the
 node:
 
 ```bash
+(
 set -euo pipefail
 sudo -u <NODE_USER> -- env HOME="<NODE_HOME>" \
   <STAGED> <EXISTING_CONFIG_STORAGE_RPC_FLAGS> dumpconfig \
   | grep -E '^(DataDir|IPCPath|HTTPHost|HTTPPort|WSHost|WSPort|TxIndex) ='
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Use no flags in `<EXISTING_CONFIG_STORAGE_RPC_FLAGS>` if the current command
@@ -284,9 +289,11 @@ unused shell. If both directories contain chain state, `dumpconfig` reports
 then rerun `dumpconfig`. This explicit pin is the only permitted launch change.
 Abort if the old and staged effective values still differ.
 
-Keep a verified copy of the currently running binary:
+Only if the node still runs `v2.0.0-rc.1`, keep a verified copy of that binary. Skip
+this block if it already runs an ELEMONT binary:
 
 ```bash
+(
 set -euo pipefail
 if ! sudo test -e "<OPERA>.v2.0.0-rc.1.bak"; then
   sudo cp -a "<OPERA>" "<OPERA>.v2.0.0-rc.1.bak"
@@ -297,6 +304,8 @@ grep -Fq 'Version: 2.0.0-rc.1' <<<"$ELEMONT_OLD_VERSION"
 sudo sha256sum "<OPERA>.v2.0.0-rc.1.bak" \
   | tee "<UPGRADE_DIR>/opera-v2.0.0-rc.1.bak.sha256"
 sudo sha256sum -c "<UPGRADE_DIR>/opera-v2.0.0-rc.1.bak.sha256"
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Expected: the backup reports `v2.0.0-rc.1` and its recorded checksum verifies.
@@ -307,8 +316,13 @@ Use this only when the published linux/amd64 binary cannot run on the target.
 It requires Git, a C compiler, Go `1.25.13` or newer, and several gigabytes of
 free build space.
 
+If you run this block again after a failed check, delete `<UPGRADE_DIR>/vinuchain-v2.0.49` first, or the clone stops because the directory already exists.
+
 ```bash
+(
 set -euo pipefail
+mkdir -p "<UPGRADE_DIR>"
+cd "<UPGRADE_DIR>"
 git clone --branch v2.0.49-elemont --depth 1 \
   https://github.com/VinuChain/VinuChain.git vinuchain-v2.0.49
 cd vinuchain-v2.0.49
@@ -325,20 +339,23 @@ grep -Fq 'Version: 2.0.49-elemont' <<<"$ELEMONT_BUILD_VERSION"
 grep -Fq 'Git Commit: 8b88cc49d11e56635385413fe8f9eaec1969c1ac' \
   <<<"$ELEMONT_BUILD_VERSION"
 sha256sum ./build/opera
+readlink -f ./build/opera
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Expected: Go is at least `1.25.13` and the binary reports
 `Version: 2.0.49-elemont`. Build on a system compatible with the target host;
 `CGO_ENABLED=0` is not supported by this source tree. Record the checksum from
-this build, set `<STAGED>` to the absolute path of `./build/opera`, and use the
-recorded checksum instead of the published checksum in the install step.
+this build, set `<STAGED>` to the path printed just before `BLOCK PASSED`, and use
+the recorded checksum instead of the published checksum in the install step.
 
 ### 4. Confirm identity backups and the safety window
 
 Confirm that the validator keystore and P2P `nodekey` already have a protected,
 offline backup. Never put either secret in the public upgrade directory,
 snapshot, logs, or support messages. The official post-activation snapshot
-will deliberately exclude identity files.
+deliberately excludes identity files.
 
 - Before the first validator stop, a named coordinator must post a timestamped
   **GO** in the designated validator channel. The message must confirm that the
@@ -366,26 +383,41 @@ will deliberately exclude identity files.
 
 ## Upgrade day
 
-These steps ran at **2026-08-29 10:00 UTC** during the coordinated cutover and
-are retained as historical record. The coordinated timing above no longer
-applies: ELEMONT has sealed on mainnet, so there is no **GO** message, staggered
-restart, or between-seal wait to observe. A node already on an ELEMONT binary and merely
-behind the tip can still follow the swap steps below, as noted at the top of this
-page. A node whose datadir predates the seals must use
-[Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md).
-
 ### 1. Stop the existing node cleanly
 
-Use the node's existing supervisor. For systemd:
+Use the node's existing supervisor. Systemd force-kills the node when
+`TimeoutStopSec` runs out (90 seconds by default), so check what the unit allows
+before you stop it:
 
 ```bash
+systemctl show <SERVICE> -p TimeoutStopUSec
+```
+
+If it shows less than `5min`, run `sudo systemctl edit <SERVICE>`, add these
+lines, save, and check again. The running node is not restarted.
+
+```ini
+[Service]
+TimeoutStopSec=5min
+```
+
+Then stop the node:
+
+```bash
+(
 set -euo pipefail
-timeout 5m sudo systemctl stop <SERVICE>
+sudo timeout 6m systemctl stop <SERVICE>
 if systemctl is-active --quiet <SERVICE>; then
   echo 'ABORT: service is still active' >&2
   exit 1
 fi
 test "$(systemctl show <SERVICE> --property MainPID --value)" = 0
+if [ "$(systemctl show <SERVICE> --property Result --value)" = timeout ]; then
+  echo 'ABORT: systemd had to kill the node, check its logs' >&2
+  exit 1
+fi
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 For an existing script/manual process, revalidate the current PID against the
@@ -393,6 +425,7 @@ executable, arguments, and datadir recorded in pre-flight. Do not blindly reuse
 an old PID:
 
 ```bash
+(
 set -euo pipefail
 pgrep -a -x opera
 OPERA_PID=<CURRENT_PID_FOR_THIS_NODE>
@@ -407,18 +440,26 @@ if kill -0 "$OPERA_PID" 2>/dev/null; then
   echo 'ABORT: node did not stop within five minutes' >&2
   exit 1
 fi
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Finally, prove that no process still executes the binary before overwriting it:
 
 ```bash
+(
 set -euo pipefail
+# Root is needed: other users' /proc/<pid>/exe links cannot be read without it.
+sudo bash -c '
 for ELEMONT_PROC_EXE in /proc/[0-9]*/exe; do
-  if [ "$(readlink -f "$ELEMONT_PROC_EXE" 2>/dev/null || true)" = "<OPERA>" ]; then
-    echo "ABORT: $ELEMONT_PROC_EXE still executes <OPERA>" >&2
+  if [ "$(readlink -f "$ELEMONT_PROC_EXE" 2>/dev/null || true)" = "$1" ]; then
+    echo "ABORT: $ELEMONT_PROC_EXE still executes $1" >&2
     exit 1
   fi
 done
+' _ "<OPERA>"
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 `SIGINT` and `SIGTERM` allow LevelDB to close cleanly. Do not use `SIGKILL`; if
@@ -427,6 +468,7 @@ shutdown does not complete, stop the procedure and ask the upgrade coordinator.
 ### 2. Install the verified binary atomically
 
 ```bash
+(
 set -euo pipefail
 sudo cp "<STAGED>" "<OPERA>.new"
 sudo chown --reference="<OPERA>" "<OPERA>.new"
@@ -443,6 +485,8 @@ grep -Fq 'Git Commit: 8b88cc49d11e56635385413fe8f9eaec1969c1ac' \
 sudo mv -f "<OPERA>.new" "<OPERA>"
 stat -c '%U:%G %a %n' "<OPERA>"
 "<OPERA>" version
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Expected: checksum `OK` and `Version: 2.0.49-elemont`.
@@ -489,7 +533,8 @@ old command omitted `--datadir` and both effective configurations matched, keep
 it omitted. If pre-flight required the explicit datadir pin, use that one
 recorded change.
 
-Expected startup logs include:
+A healthy node logs no `Staged ... upgrade` lines, because every mainnet upgrade
+has sealed. Lines like these are a warning sign:
 
 ```text
 Staged SfcV2 upgrade from binary rules; will activate at next epoch seal
@@ -497,8 +542,9 @@ Staged Shanghai upgrade from binary rules; will activate at next epoch seal
 Deferring Cancun upgrade from binary rules until Shanghai is active
 ```
 
-The Cancun deferral is normal. It advances automatically after Shanghai seals;
-no restart is needed.
+If you see them, stop the node before its next epoch seal. Its datadir predates the
+seals and will diverge. Follow
+[Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md).
 
 ### 4. Verify the immediate restart checkpoint
 
@@ -533,29 +579,9 @@ immediately. It opened the wrong datadir. Do not delete either `.opera` or
 known current datadir.
 {% endhint %}
 
-## Verify the five activation seals
+## Final verification
 
-Activation is driven by epoch seals, not the wall clock. The first seal
-activates the main ELEMONT transition; four later seals activate the remaining
-EVM stages. The complete sequence can take up to roughly 20 hours after the
-swap.
-
-`vc_getEpochStats("latest")` returns the latest **sealed** epoch. Its `end`
-timestamp is therefore the current epoch's start. Use it to calculate the
-four-hour sealing boundary:
-
-```bash
-curl --fail --max-time 15 -sS -X POST https://rpc.vinuchain.org \
-  -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","method":"vc_getEpochStats","params":["latest"],"id":1}' \
-  | python3 -c 'import json,sys; from datetime import datetime,timedelta,timezone; p=json.load(sys.stdin); r=p.get("result"); r or sys.exit(str(p.get("error","missing result"))); sealed=int(r["epoch"],16); start=datetime.fromtimestamp(int(r["end"],16)/1e9,timezone.utc); print("latest sealed epoch:",sealed); print("current epoch:",sealed+1); print("current epoch started:",start.isoformat()); print("four-hour sealing boundary:",(start+timedelta(hours=4)).isoformat())'
-```
-
-This is a consensus boundary, not a scheduled seal time. If the public chain
-remains on the same epoch after the boundary and seal progress stalls, stop
-further validator restarts and escalate to the upgrade coordinator.
-
-Confirm each seal locally:
+Ask your node which rules are active:
 
 ```bash
 <OPERA> attach --exec \
@@ -563,15 +589,24 @@ Confirm each seal locally:
   <LOCAL_RPC>
 ```
 
-| Checkpoint | Newly active flags |
-| --- | --- |
-| Seal 1 | `SfcV2`, `Elemont`, `ElemontPubkeyValidation`, `Shanghai`, `PaybackV2` |
-| Seal 2 | `Cancun` |
-| Seal 3 | `Prague` |
-| Seal 4 | `VinuBLS12381` |
-| Seal 5 | `VinuLatestEVM` |
+Confirm all of these are `true`. The date and epoch of each seal are in the
+[activation sequence](elemont-upgrade.md#activation-sequence).
 
-After seal 1, also confirm the contract transition:
+```text
+Berlin London Shanghai Cancun Prague VinuBLS12381 VinuLatestEVM
+Llr Podgorica SfcV2 Elemont ElemontPubkeyValidation PaybackV2
+```
+
+All `SfcV2Patch*` flags and `PaybackV2Patch` must remain absent or `false`;
+they are testnet repair flags, not missing mainnet features.
+
+The rules must also show:
+
+```text
+Economy.QuotaCacheAddress = 0x5D989A2d65d049e2198D91d8ddc31C918f2544AB
+```
+
+Confirm the staking contract:
 
 ```bash
 # "305" encoded as bytes32
@@ -592,28 +627,6 @@ Expected:
 0x29b88152209fe22bef409376aa7f137d0e0f571f46afa1385f32320765e49e50
 ```
 
-The seal-1 rules must also show:
-
-```text
-Economy.QuotaCacheAddress = 0x5D989A2d65d049e2198D91d8ddc31C918f2544AB
-```
-
-Leave the process running throughout. Validators must not restart between
-seal 1 and seal 3. If a validator crashes in that interval, keep it from
-emitting and contact the upgrade coordinator before attempting recovery.
-
-## Final verification
-
-After seal 5, rerun `vc_getRules` and confirm all of these are `true`:
-
-```text
-Berlin London Shanghai Cancun Prague VinuBLS12381 VinuLatestEVM
-Llr Podgorica SfcV2 Elemont ElemontPubkeyValidation PaybackV2
-```
-
-All `SfcV2Patch*` flags and `PaybackV2Patch` must remain absent or `false`;
-they are testnet repair flags, not missing mainnet features.
-
 Then compare the same block height locally and publicly. Choose a height a few
 blocks behind the local tip and replace `<HEIGHT>` in both commands:
 
@@ -628,44 +641,6 @@ Expected: the two hashes are identical. Also confirm the local height and peer
 count continue to advance. This is the observable completion state.
 
 ## Rollback and recovery
-
-### Before seal 1 (historical — retained as a record)
-
-Seal 1 sealed on mainnet on 29 August 2026 and cannot be undone, so this branch is no longer reachable. The probe below now
-always prints `SfcV2 active: True` and exits non-zero, so the rollback it gates
-cannot be run.
-
-If your node crossed the seal and is in trouble, use "After seal 1" below. If it
-ran an older binary through the window and can no longer follow the chain, use
-[Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md).
-
-The original pre-seal procedure follows unchanged, as a record of the cutover:
-
-```bash
-curl --fail --max-time 15 -sS -X POST https://rpc.vinuchain.org \
-  -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","method":"vc_getRules","params":["latest"],"id":1}' \
-  | python3 -c 'import json,sys; p=json.load(sys.stdin); r=p.get("result"); r or sys.exit(str(p.get("error","missing result"))); active=r.get("Upgrades",{}).get("SfcV2",False); print("SfcV2 active:",active); sys.exit(1 if active else 0)'
-```
-
-Proceed only when it prints `SfcV2 active: False`. Coordinate the rollback,
-repeat the clean stop procedure above, verify the saved checksum, and restore
-the old binary atomically:
-
-```bash
-set -euo pipefail
-sudo sha256sum -c "<UPGRADE_DIR>/opera-v2.0.0-rc.1.bak.sha256"
-sudo cp -a "<OPERA>.v2.0.0-rc.1.bak" "<OPERA>.rollback"
-sudo mv -f "<OPERA>.rollback" "<OPERA>"
-```
-
-Restart with the same launch method, then rerun the immediate restart and
-same-height block-hash checks. Expected: `v2.0.0-rc.1`, advancing blocks, and a
-matching canonical block hash. Use the current datadir. A validator must not
-restore an older datadir copy, because re-emitting an already-seen event
-sequence can double-sign.
-
-### After seal 1
 
 Do **not** restore the old binary or an older datadir. The new rules are
 persisted, and a validator restored to old state can diverge or double-sign.
@@ -738,14 +713,15 @@ pre-upgrade level.
 **Symptom:** the node is healthy on `v2.0.49-elemont`, but `vc_getRules` still
 shows the pre-upgrade rule set.
 
-**Cause:** the next epoch has not sealed yet, or the validator quorum did not
-upgrade.
+**Cause:** the datadir stopped before the ELEMONT seals, or diverged from mainnet.
+All five seals finished by 30 August 2026.
 
-**Correction:** confirm the staging log and the current epoch boundary. If the
-four-hour boundary passes without a seal, escalate to the upgrade coordinator;
-do not restart individual validators speculatively.
+**Correction:** stop the node and follow
+[Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md). Do not
+restart it or downgrade.
 
-**Verify:** seal 1 adds the five flags in the activation table.
+**Verify:** `vc_getRules` shows every flag listed in
+[Final verification](#final-verification).
 
 ### Startup reports backtrace or smartcard messages
 

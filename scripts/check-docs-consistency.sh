@@ -99,7 +99,7 @@ fi
 upgrade_guide="technical-docs/vinuchain-testnet/chain-upgrade-guide.md"
 rollback_section=$(sed -n '/^\*\*Per-version rollback deltas\./,/^{% endhint %}$/p' "$upgrade_guide")
 bytecode_table=$(sed -n '/^| Sealed patch /,/^$/p' "$upgrade_guide")
-for marker in SfcV2Patch7 SfcV2Patch8 SfcV2Patch9 v2.0.41 v2.0.43 v2.0.44; do
+for marker in SfcV2Patch7 SfcV2Patch8 SfcV2Patch9 SfcV2Patch10 v2.0.41 v2.0.43 v2.0.44 v2.0.47; do
   if ! grep -qF -- "$marker" <<<"$rollback_section"; then
     err "rollback section is missing current marker: $marker"
   fi
