@@ -154,7 +154,7 @@ fresh and within the configured deviation threshold for normal sends, and
 submits `VinuUsdOracle.setLatestAnswer(...)`. An emergency single-source flag
 exists for the case where CoinGecko or the guarded pool fallback is
 unavailable. The workflow is scheduled every hour at 17 minutes past the hour.
-GitHub skips some scheduled runs, so updates can be further apart than that.
+GitHub skips many scheduled runs, so updates are often several hours apart.
 
 ### Key management
 
@@ -266,8 +266,9 @@ no metadata emission.
 ### Cron-driven refresh (normal path)
 
 A scheduled workflow in `vinuchain-lists` runs every hour at `:17` past the
-hour, using the `vns-oracle-prod` environment. GitHub skips some scheduled
-runs, so a missing run is not a failure by itself.
+hour, using the `vns-oracle-prod` environment. GitHub skips many scheduled
+runs, so updates are often several hours apart, and a missing run is not a
+failure by itself.
 
 A run of `failure` repeated across multiple ticks means the cron has stopped
 refreshing the oracle. Don't count failures to see how much time is left: read
@@ -280,7 +281,7 @@ Common failure modes and their fixes:
 |---|---|---|
 | Oracle key secret missing from `vns-oracle-prod` env | Secret not set | Set the oracle-updater EOA key (owner `0xD77b…557e`) as the environment secret in the `vns-oracle-prod` GitHub Environment |
 | `CoinGecko/V3 TWAP deviation … bps exceeds N` | Pool TWAP and CoinGecko prices diverge by more than the cap | Set repo variable `VNS_ORACLE_MAX_DEVIATION_BPS` to widen the cap (e.g. `750`). Walking past `1000` requires script-level review. |
-| `Answer update deviation … bps exceeds N` | Trying to set an answer that moves the price more than `maxChangeBps` (default 20 %) in one step | Scheduled runs keep failing until the market price is back within the cap. To catch up, check the price, then run the workflow by hand with `mode: send` and `step_recovery: true`, which moves the answer in up to five updates of at most 20 % each. A larger move needs a local run with `VNS_ORACLE_MAX_RECOVERY_STEPS` raised (at most 10). |
+| `Answer update deviation … bps exceeds N` | Trying to set an answer that moves the price more than `maxChangeBps` (default 20 %) in one step | Scheduled runs keep failing until the market price is back within the cap. To catch up, check the price, then run the workflow by hand with `mode: send` and `step_recovery: true`, which moves the answer in up to five updates of at most 20 % each. A larger move needs a local run with `VNS_ORACLE_STEP_RECOVERY=1` and `VNS_ORACLE_MAX_RECOVERY_STEPS` raised (at most 10). |
 | `Unable to price VC from CoinGecko or guarded V3 TWAP pools` | Both price sources unreachable | Trigger workflow_dispatch with `allow_single_source: true` if one source is up; otherwise wait for upstream recovery. |
 | Workflow stuck in `waiting` | Environment has required reviewers; nobody approved | An admin opens the Actions tab and approves the pending run. |
 
