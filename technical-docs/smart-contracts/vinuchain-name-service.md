@@ -280,7 +280,7 @@ Common failure modes and their fixes:
 |---|---|---|
 | Oracle key secret missing from `vns-oracle-prod` env | Secret not set | Set the oracle-updater EOA key (owner `0xD77b…557e`) as the environment secret in the `vns-oracle-prod` GitHub Environment |
 | `CoinGecko/V3 TWAP deviation … bps exceeds N` | Pool TWAP and CoinGecko prices diverge by more than the cap | Set repo variable `VNS_ORACLE_MAX_DEVIATION_BPS` to widen the cap (e.g. `750`). Walking past `1000` requires script-level review. |
-| `Answer update deviation … bps exceeds N` | Trying to set an answer that moves the price more than `maxChangeBps` (default 20 %) in one step | Scheduled runs keep failing until the market price is back within the cap. To catch up, check the price, then run the workflow by hand with `mode: send` and `step_recovery: true`, which moves the answer in several updates of at most 20 % each. |
+| `Answer update deviation … bps exceeds N` | Trying to set an answer that moves the price more than `maxChangeBps` (default 20 %) in one step | Scheduled runs keep failing until the market price is back within the cap. To catch up, check the price, then run the workflow by hand with `mode: send` and `step_recovery: true`, which moves the answer in up to five updates of at most 20 % each. A larger move needs a local run with `VNS_ORACLE_MAX_RECOVERY_STEPS` raised (at most 10). |
 | `Unable to price VC from CoinGecko or guarded V3 TWAP pools` | Both price sources unreachable | Trigger workflow_dispatch with `allow_single_source: true` if one source is up; otherwise wait for upstream recovery. |
 | Workflow stuck in `waiting` | Environment has required reviewers; nobody approved | An admin opens the Actions tab and approves the pending run. |
 
