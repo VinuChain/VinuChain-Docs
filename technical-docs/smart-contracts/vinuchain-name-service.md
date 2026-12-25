@@ -146,15 +146,23 @@ Active oracle parameters (from the 2026-05-18 testnet redeploy):
 | Max per-update change | `2000` basis points (20%) |
 | Min commitment age | `60` seconds |
 | Max commitment age | `86400` seconds |
-| Source feed | CoinGecko price with VinuSwap V3 TWAP fallback agreement |
+| Source feed | CoinGecko; the VinuSwap V3 pools are advisory |
 
 The feed is refreshed by a scheduled workflow in `vinuchain-lists` that prices VC
-from CoinGecko and a guarded VinuSwap V3 TWAP, requires both sources to be
-fresh and within the configured deviation threshold for normal sends, and
-submits `VinuUsdOracle.setLatestAnswer(...)`. An emergency single-source flag
-exists for the case where CoinGecko or the guarded pool fallback is
-unavailable. The workflow is scheduled every hour at 17 minutes past the hour.
-GitHub skips many scheduled runs, so updates are often several hours apart.
+from CoinGecko, compares it with the VinuSwap V3 pools, and submits
+`VinuUsdOracle.setLatestAnswer(...)`. The pools are advisory: they are too thin
+to overrule CoinGecko. If CoinGecko is unavailable, a scheduled run uses the
+pool price, but only for a move of at most 20 %.
+
+If CoinGecko's price is more than 20 % away, each scheduled run moves the stored
+price one step of at most 20 % towards it, so catching up can take several runs.
+Scheduled updates may at most double or halve the price in 24 hours; past that
+they stop until a person sends an update by hand or the price comes back within
+the limit. The updater enforces this limit, not the contract, and an update sent
+by hand restarts it.
+
+The workflow is scheduled every hour at 17 minutes past the hour. GitHub skips
+many scheduled runs, so updates are often several hours apart.
 
 ### Key management
 
@@ -265,24 +273,31 @@ no metadata emission.
 
 ### Cron-driven refresh (normal path)
 
-A scheduled workflow in `vinuchain-lists` runs every hour at `:17` past the
-hour, using the `vns-oracle-prod` environment. GitHub skips many scheduled
-runs, so updates are often several hours apart, and a missing run is not a
-failure by itself.
+A scheduled workflow in `vinuchain-lists`, "Update VNS VC/USD Oracle"
+(`vns-oracle-update.yml`), runs every hour at `:17` past the hour, using the
+`vns-oracle-prod` environment. GitHub skips many scheduled runs, so updates are
+often several hours apart, and a missing run is not a failure by itself.
 
 A run of `failure` repeated across multiple ticks means the cron has stopped
-refreshing the oracle. Don't count failures to see how much time is left: read
-`updatedAt()` and `maxAge()` from the oracle. Its price expires at
-`updatedAt + maxAge`.
+refreshing the oracle. The first failed update opens an issue in
+`vinuchain-lists`, assigned to the account in the `VNS_ORACLE_ALERT_ASSIGNEE`
+repository variable. If that is empty or can't be assigned, the issue opens with
+no assignee and only the run summary says so. The next successful workflow
+update closes it; a local run doesn't.
+
+Don't count failures to see how much time is left: read `updatedAt()` and
+`maxAge()` from the oracle. Its price expires at `updatedAt + maxAge`.
 
 Common failure modes and their fixes:
 
 | Failure error | Cause | Fix |
 |---|---|---|
 | Oracle key secret missing from `vns-oracle-prod` env | Secret not set | Set the oracle-updater EOA key (owner `0xD77b…557e`) as the environment secret in the `vns-oracle-prod` GitHub Environment |
-| `CoinGecko/V3 TWAP deviation … bps exceeds N` | Pool TWAP and CoinGecko prices diverge by more than the cap | Set repo variable `VNS_ORACLE_MAX_DEVIATION_BPS` to widen the cap (e.g. `750`). Walking past `1000` requires script-level review. |
-| `Answer update deviation … bps exceeds N` | Trying to set an answer that moves the price more than `maxChangeBps` (default 20 %) in one step | Scheduled runs keep failing until the market price is back within the cap. To catch up, check the price, then run the workflow by hand with `mode: send` and `step_recovery: true`, which moves the answer in up to five updates of at most 20 % each. A larger move needs a local run with `VNS_ORACLE_STEP_RECOVERY=1` and `VNS_ORACLE_MAX_RECOVERY_STEPS` raised (at most 10). |
-| `Unable to price VC from CoinGecko or guarded V3 TWAP pools` | Both price sources unreachable | Trigger workflow_dispatch with `allow_single_source: true` if one source is up; otherwise wait for upstream recovery. |
+| `CoinGecko/V3 TWAP deviation … bps exceeds N` | Only in a run by hand without `allow_single_source`, and only if the pools report a real time-weighted price, which they don't today. Scheduled runs log the difference and use CoinGecko | Check the price, then run again with `allow_single_source: true`, or wait for the next scheduled run |
+| `Answer update deviation … and the price is from …, not CoinGecko` | The price is more than 20 % away, CoinGecko gave no usable price, and the pool price alone is cheap to move | Wait: scheduled runs continue when CoinGecko is back. Until then the price can expire at `updatedAt + maxAge`, and registrations and renewals stop. If only GitHub's runners can't reach CoinGecko, check the price and use a local run with `VNS_ORACLE_STEP_RECOVERY=1` |
+| `Answer update deviation … bps exceeds N` | The price is more than `maxChangeBps` (20 %) away, and the run was started by hand without `step_recovery`. Scheduled testnet runs take one step of at most 20 % each, by themselves | Wait for the scheduled runs. To catch up at once, check the price, then run the workflow by hand with `mode: send` and `step_recovery: true`, which moves the answer in up to five updates of at most 20 % each. If five aren't enough, it sends nothing and says `requires more than 5 step(s)`. That needs a local run with `VNS_ORACLE_STEP_RECOVERY=1` and `VNS_ORACLE_MAX_RECOVERY_STEPS` raised (at most 10) |
+| `Answer … is more than 2x away from another answer of the last 24 hours` | Scheduled testnet updates may at most double or halve the price in 24 hours. The run stops here so that a person checks the price | Compare the VC price with other sources. If it is right, run the workflow by hand with `mode: send` and `step_recovery: true`; the limit starts again from that update. If that run says the V3 TWAP guard failed, also tick `allow_single_source`. More than five steps need a local run, as above. If it is wrong, send nothing. Names keep selling at the last stored price, which earlier steps may already have moved, until it expires at `updatedAt + maxAge`; then registrations and renewals stop. Scheduled runs continue by themselves once the price is back within the limit. Waiting alone doesn't lift it |
+| `Unable to price VC from CoinGecko or guarded V3 TWAP pools` | Both price sources unreachable | Wait for one of them to recover. The next scheduled run tries again. |
 | Workflow stuck in `waiting` | Environment has required reviewers; nobody approved | An admin opens the Actions tab and approves the pending run. |
 
 ### Manual refresh (emergency path)
@@ -327,7 +342,16 @@ curl -sS https://testnet-rpc.vinuchain.org -X POST -H 'Content-Type: application
 unset VNS_ORACLE_PRIVATE_KEY
 ```
 
-After the manual refresh, restore the oracle key in the `vns-oracle-prod`
-GitHub Environment so the next scheduled cron tick succeeds without manual
+If the table above calls for a local run, add what you need to steps 2 and 3:
+
+* `VNS_ORACLE_STEP_RECOVERY='1'` if the price is more than 20 % away.
+* `VNS_ORACLE_MAX_RECOVERY_STEPS='10'` if five steps aren't enough.
+* `VNS_ORACLE_ALLOW_SINGLE_SOURCE='1'` only if the run says the V3 TWAP guard
+  failed.
+
+The dry run shows the price and its source. It doesn't check the 20 % cap.
+
+If the scheduled runs failed because the oracle key was missing, set it again in
+the `vns-oracle-prod` GitHub Environment so the next one succeeds without manual
 intervention.
 
