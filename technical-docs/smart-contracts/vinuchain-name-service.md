@@ -288,15 +288,13 @@ Common failure modes and their fixes:
 ### Manual refresh (emergency path)
 
 When the cron is broken and the oracle is approaching staleness, refresh from
-a local checkout of `vinuchain-lists` with the oracle-owner key in a
-gitignored `.env`:
+a local checkout of `vinuchain-lists` with the oracle-owner key in your shell:
 
 ```bash
-# 1. Stage the oracle-owner key in a gitignored .env (mode 600)
+# 1. Read the oracle-owner key into this shell: paste it and press Enter.
+#    It isn't shown or saved to a file.
 cd ~/vinuchain-lists
-umask 077
-printf 'VNS_ORACLE_PRIVATE_KEY=%s\n' "$YOUR_KEY" > .env
-# verify .env is gitignored (.gitignore:.env)
+read -rs VNS_ORACLE_PRIVATE_KEY && export VNS_ORACLE_PRIVATE_KEY
 
 # 2. Dry-run to confirm reachability and acceptable deviation
 VNS_USD_ORACLE_ADDRESS='0xde7931dCA452Be9647e4AF13C92edCFac1f26d52' \
@@ -324,6 +322,9 @@ curl -sS https://testnet-rpc.vinuchain.org -X POST -H 'Content-Type: application
            "params":[{"to":"0xde7931dCA452Be9647e4AF13C92edCFac1f26d52","data":"0x50d25bcd"},
                      "latest"],"id":1}'
 # expected: result is non-revert; decoded uint = vcUsd * 1e8
+
+# 5. Remove the key from the shell
+unset VNS_ORACLE_PRIVATE_KEY
 ```
 
 After the manual refresh, restore the oracle key in the `vns-oracle-prod`
