@@ -54,7 +54,7 @@ description: Roadmap for VinuChain $VC
 
 ### 2024
 
-* **Listings**:&#x20;
+* **Listings**:
   * HEXN ✅
   * StealthEx ✅
   * Magic Store ✅

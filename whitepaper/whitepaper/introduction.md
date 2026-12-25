@@ -1,9 +1,9 @@
 # Introduction
 
-In the landscape of blockchain technology, transaction fees have been an integral yet controversial aspect. While necessary for the network's upkeep and security, they often act as a barrier to the integration of blockchain in everyday life, particularly in applications involving microtransactions or gamified experiences. VinuChain, developed by Vinu Ltd, emerges as a solution to this universal challenge.
+Transaction fees pay for a blockchain's upkeep and security, but they also make it harder to use blockchain in everyday life, particularly for microtransactions and gamified experiences. VinuChain, developed by Vinu Ltd, is designed to address this.
 
-VinuChain is a unique fork of the Fantom blockchain protocol, designed to uphold the core advantages of its predecessor, including security, speed, and scalability, while introducing an innovative stake-based feeless transaction model, known as the Quota System.&#x20;
+VinuChain is a fork of the Fantom blockchain protocol. It keeps Fantom's security, speed, and scalability, and adds a stake-based feeless transaction model known as the Quota System.
 
-The Quota System allows stakers of VinuChain's native token (VC) to access a specific quota of feeless transactions based on their stake amount. The new system ensures equitable distribution of transaction capabilities while eliminating direct transaction costs for stakeholders. It also offers non-stakers the flexibility to conduct transactions traditionally, paying the gas fees, thereby accommodating diverse user preferences within the network.
+The Quota System gives users who stake VinuChain's native token (VC) a quota of feeless transactions based on the amount they stake. Users who do not stake can still send transactions by paying gas fees.
 
-Stakers' fees are refunded out of validators' fee earnings, so the refunds create no new VC. This system not only minimizes the friction associated with fees, but also opens the door to a range of real-world use-cases such as microtransactions, gamified experiences, and a more cost-effective DeFi landscape. With this innovative solution, VinuChain aspires to revolutionize the blockchain environment, making it more accessible, efficient, and user-friendly for all.
+Stakers' fees are refunded out of validators' fee earnings, so the refunds create no new VC.
