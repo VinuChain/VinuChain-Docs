@@ -137,7 +137,7 @@ that.
 | Method | Status | Purpose |
 | --- | --- | --- |
 | Core `vc_*` methods, including `vc_blockNumber` and `vc_getTransactionByHash` | Already live | Provide VinuChain-branded aliases for core Ethereum-compatible queries. Filters and subscriptions stay under `eth_*`. |
-| `vc_getRules(blockTag)` | Already live | Returns the active rule set and `Economy.QuotaCacheAddress`. |
+| `vc_getRules(epoch)` | Already live | Returns the active rule set and `Economy.QuotaCacheAddress`. |
 | `vc_getPaybackBalance(address, blockTag)` | Added by `v2.0.49-elemont` | Returns the address's available fee-refund quota in wei. Overload is returned as JSON-RPC error `-32005`. |
 | `eth_config` / `vc_config` | Added by `v2.0.49-elemont` | Returns chain/fork configuration, activation blocks, and the active precompile map. |
 

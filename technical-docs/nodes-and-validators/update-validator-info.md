@@ -6,17 +6,7 @@ description: How to update your Validator info
 
 ## **Config File**
 
-Create a config file in JSON format that contains the following parameters (you can also leave parameters empty):
-
-```
-{  "name": "VALIDATOR_NAME", /* Name of the validator */
-  "logoUrl": "LOGO_URL", /* Validator logo (PNG|JPEG|SVG) - 100px x 100px is enough */
-  "website": "WEBSITE_URL", /* Website icon on the right */
-  "contact": "CONTACT_URL" /* Contact icon on the right */
-}
-```
-
-Example:
+Create a config file in JSON format that contains the following parameters (you can also leave parameters empty). `logoUrl` is a PNG, JPEG or SVG image; 100px x 100px is enough. `website` and `contact` are the links behind the icons on the right.
 
 ```
 {
@@ -32,7 +22,7 @@ Then host it somewhere publicly accessible.
 ## **Update your info in the smart contract**
 
 1. Connect to your validator node
-2. Open up a go-opera console session via `go-opera attach`
+2. Open up an Opera console session via `./opera attach --datadir ./datadir`
 3. Load the `stakerInfoContract ABI` and instantiate the contract:
 
 ```
@@ -54,7 +44,6 @@ stakerInfoContract = web3.vc.contract(abi).at("0x6b39bcd174DddF5A17d065822BDC433
 4. Unlock validator account
 
 ```
-# Unlock validator wallet
 personal.unlockAccount("VALIDATOR_WALLET_ADDRESS", "PASSWORD", 300)
 ```
 
@@ -62,7 +51,7 @@ personal.unlockAccount("VALIDATOR_WALLET_ADDRESS", "PASSWORD", 300)
 
 ```
 stakerInfoContract.updateInfo("CONFIG_URL", 
-{ from: "VALIDATOR_ADDRESS" })
+{ from: "VALIDATOR_WALLET_ADDRESS" })
 ```
 
 Example:

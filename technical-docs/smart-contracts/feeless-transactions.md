@@ -156,7 +156,7 @@ integration:
 
 | Method | Purpose |
 |---|---|
-| `vc_getRules(blockTag)` | Returns the active network rules for the epoch. `result.Economy.QuotaCacheAddress` is the Payback contract the node is currently enforcing; `result.NetworkID` is the chain ID. |
+| `vc_getRules(epoch)` | Returns the network rules for an epoch number, or for the current epoch with `"latest"`. `result.Economy.QuotaCacheAddress` is the Payback contract the node is currently enforcing; `result.NetworkID` is the chain ID. |
 | `vc_getPaybackBalance(address, blockTag)` | Returns the wallet's currently available Payback quota in wei (the refund cap for its next transaction). `0x0` for ineligible wallets. Rate-limited per node. |
 
 The `vc` namespace mirrors the core Ethereum RPC services for branding, so the

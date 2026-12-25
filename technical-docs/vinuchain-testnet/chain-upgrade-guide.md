@@ -516,7 +516,7 @@ The later SfcV2Patch7, SfcV2Patch8, SfcV2Patch9 and SfcV2Patch10 constraints als
 For mainnet `SfcV2`, the seal has **already happened**: the ELEMONT activation began 2026-08-29 10:00 UTC and is complete. Live `vc_getRules` on `https://rpc.vinuchain.org` reports `SfcV2`, `Elemont`, `ElemontPubkeyValidation` and `PaybackV2` all true, and SFC `version()` at `0xFC00FACE...` returns `0x333035` (`"305"`). A mainnet rollback is therefore **no longer a routine binary swap**: `v2.0.0-rc.1` predates ELEMONT, so do not roll below the activation binary `v2.0.49-elemont` without operator coordination — the Cycle-165 SFC bytecode and the mainnet delegation backfill persist in chain state. Fresh or recovering mainnet nodes must bootstrap from a post-ELEMONT artefact — the post-seal chaindata snapshot or the regenerated post-ELEMONT genesis; replaying from a pre-activation genesis/datadir under a different binary re-stages the transition at the wrong seal. Mainnet operators: see the [Mainnet Upgrade Guide (ELEMONT)](../vinuchain-mainnet/chain-upgrade-guide.md).
 
 1. Stop the node (clean shutdown).
-2. Replace `opera` with a prior elemont release binary (e.g., v2.0.10-elemont, v2.0.9-elemont, or earlier).
+2. On testnet, replace `opera` with `v2.0.48-elemont` or `v2.0.47-elemont`, never anything older. On mainnet, do not go below `v2.0.49-elemont`.
 3. Start the node.
 
 No datadir changes are needed for a pre-seal rollback. A post-seal rollback must be treated as a coordinated incident response, not a routine downgrade.
@@ -694,7 +694,7 @@ This almost always means your enode record is advertising `127.0.0.1` (no peers 
 2. Stop opera, add `--nat extip:<your_public_ipv4>` to the launch command, ensure `static-nodes.json` lists the canonical testnet bootnodes (see the [Start your node](#start-your-node) section), and restart.
 3. Within a few minutes `net.peerCount` should be 4+ and `age` on `New DAG summary` lines should drop into the second / millisecond range.
 
-If the peer count stays stuck at 1 after fixing `--nat`, check your host firewall / cloud security group: TCP and UDP on your `--port` (default 3000) must be open to `0.0.0.0/0`.
+If the peer count stays stuck at 1 after fixing `--nat`, check your host firewall / cloud security group: TCP and UDP on your `--port` (default 5050) must be open to `0.0.0.0/0`.
 
 ### Receipt `feeRefund` field is `0x0` after PaybackV2Patch
 
@@ -811,7 +811,7 @@ Testnet has Shanghai, Cancun, Prague, the SFC re-flashes through `SfcV2Patch10`,
 | v2.0.6-elemont      | RPC addition                                                            | New `vc_getPaybackBalance` JSON-RPC method (rate-limited).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | v2.0.5-elemont      | Testnet consensus flag (Patch2)                                         | Cycle-158 SFC bytecode re-flash at `0xFC00FACE...`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | v2.0.4-elemont      | Internal                                                                | lachesis-base bumped to `v0.1.6-elemont`: vecengine cap, dagprocessor drain, kvdb flushable race fix, gossip deadlock fix.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| v2.0.3-elemont      | RPC defensive caps                                                      | go-vinu fork `v1.20.14-quota`: batch-size cap (100), in-flight cap (50, configurable), state-override caps.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| v2.0.3-elemont      | RPC defensive caps                                                      | go-vinu fork `v1.20.14-quota`: batch-size cap (100), in-flight HTTP cap (off by default), state-override caps.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | v2.0.2-elemont      | Consensus rules                                                         | `feeRefund` receipt field, 30% base fee burn, cheater fee zeroing, payback fee refunds.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 Mainnet activated ELEMONT on 2026-08-29. That release staged Shanghai, Cancun, Prague, `SfcV2`, PaybackV2, `VinuBLS12381`, and `VinuLatestEVM`; the first `SfcV2` seal installed Cycle-165 directly and ran the re-derived mainnet delegation backfill. The testnet-only `SfcV2Patch*` edges do not fire on mainnet.
@@ -892,7 +892,7 @@ Before either flag seals, `eth_config` continues to show the last sealed configu
 
 ### 30% base fee burn
 
-When `SfcV2` is active, 30% of each transaction's **base fee** is burned. The remaining 70% of the base fee plus **all priority tips** continue to flow to the validator.
+When `SfcV2` is active, 30% of each transaction's **base fee** is burned. The remaining 70% of the base fee plus **all priority tips** continue to flow to the validator. The SFC then pays out 70% of those earnings as rewards (`contractCommission()` is 30%).
 
 ```text
 baseFeeUsed = baseFee × gasUsed
@@ -913,9 +913,8 @@ When Elemont is active, validators flagged as cheaters in an epoch lose **all** 
 Stakers meeting the minimum V2 Quota stake threshold automatically receive gas refunds. **No new VC is created** — refunds redistribute fees from validator earnings to eligible stakers. On the corrected 2026-05-16 testnet deployment, the initial `QuotaContractV2.minStake()` value is `1000 VC`; the Quota owner can update this parameter later if protocol economics change.
 
 1. User submits a transaction; full `gasUsed × gasPrice` is debited as before.
-2. Full fee is credited to the validator pre-refund.
-3. After epoch seal, the payback system queries the sender's stake. If eligible, a refund is returned from the validator's earned fees.
-4. Validator earnings decrease by the refund; sender balance increases by it.
+2. In the same transaction, the node checks the sender's available Payback quota and credits `min(fee, quota)` back to the sender as `feeRefund`.
+3. Validator earnings decrease by the refund.
 
 With PaybackV2, a funding wallet may call `QuotaContractV2.stakeFor(receiver)` instead of `stake()`. The receiver receives Payback quota credit, so refunds still follow the transaction sender: the receiver gets refunds for transactions the receiver signs, while the funding wallet does not gain refund eligibility from that delegated stake. The funding wallet keeps ownership of the VC it funded and must use `unstakeFor(receiver, amount)` to begin withdrawing that stake back to itself. The receiver's total V2 Quota stake must be at least `minStake()` before those signed transactions can receive refunds.
 
@@ -946,25 +945,19 @@ The `vc` namespace is intentionally separate from `eth` — the accessor is RPC-
 | Cap                               | RPC method(s)                                    | Limit                                                           | Error on exceed                       |
 | --------------------------------- | ------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------- |
 | Batch size                        | Any batched call                                 | 100 messages per batch                                          | `invalid request: batch too large`    |
-| In-flight concurrency             | All HTTP & WS RPC                                | 50 concurrent (`--rpc.maxconcurrent N` to tune; `0` to disable) | HTTP 503                              |
+| In-flight concurrency             | All HTTP RPC (not WS or IPC)                     | Off by default. `[Opera] MaxConcurrentRPC` in the config file   | HTTP 503                              |
 | `StateOverride.code` size         | `eth_call`, `eth_estimateGas`, `debug_traceCall` | 24,576 bytes per account                                        | `code size exceeds MaxCodeSize`       |
 | `StateOverride.stateDiff` entries | same as above                                    | 1,000 entries per account                                       | `stateDiff size exceeds 1000 entries` |
 | `feeRefund` P2P ingress           | Internal (peer RLP decoding)                     | 32 bytes / 256 bits                                             | Peer drops the receipt                |
 | Graceful shutdown                 | Any RPC method during shutdown                   | Handler returns proper JSON-RPC error                           | `handler is stopping`                 |
 
-Indexers batching block-range queries should paginate at ≤100 messages. Heavy analytics workloads can raise concurrency with `--rpc.maxconcurrent N` or distribute across endpoints.
+Indexers batching block-range queries should paginate at ≤100 messages. Spread heavy analytics workloads across endpoints.
 
 ### Pruning
 
-Operator-facing controls for managing chaindata size on long-lived nodes.
+To free disk space, stop the node and run `opera snapshot prune-state`. See [Troubleshooting → Manual pruning](../nodes-and-validators/troubleshooting.md#id-2.1-manual-pruning).
 
-| Surface                         | Purpose                                                                                                                                                                     |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--prune-keep-epochs <N>`       | Retain the last N sealed epochs of state; prune older. Negative values are rejected with a clear error (previously wrapped to large unsigned values and pruned everything). |
-| `--prune-keep-blocks <N>`       | Same semantics, applied to receipt/log retention.                                                                                                                           |
-| `opera snapshot prune-receipts` | One-shot subcommand for fine-grained receipt retention control outside the live retention flags.                                                                            |
-
-**Crash-safe.** If a prune operation is interrupted (node crash, OOM kill), the next startup automatically resumes the interrupted prune — no manual intervention. The `Snapshots count=128` default produces enough snapshot density for prune to find recoverable boundaries on restart.
+Do not run `opera snapshot prune-gossip` or `opera snapshot prune-receipts` on v2.0.49. They delete data that version still needs.
 
 ### Other reliability fixes
 

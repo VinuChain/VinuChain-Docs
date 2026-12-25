@@ -5,7 +5,7 @@
 {% hint style="warning" %}
 **Testnet operators running or installing v2.x-elemont**: see the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md) first. Two failure modes need dedicated recovery steps that the legacy procedures on this page do not cover:
 
-- **Validator offline >1,000 epochs cannot rejoin** → upgrade to v2.0.8-elemont (removes the `validatePeerProgress` drift cap). See [Chain Upgrade Guide → stuck peercount](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer).
+- **Validator offline >1,000 epochs cannot rejoin** → upgrade to v2.0.49-elemont. The `validatePeerProgress` drift cap that caused this was removed in v2.0.8 (see [§8.2](#id-8-2)). If the peer count then stays at 1, see [Chain Upgrade Guide → stuck peercount](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer).
 - **`WARN Incoming event rejected ... err="wrong event epoch hash"`** → resync from any published testnet genesis **does not work** on current binary rules because every one predates the sealed `SfcV2Patch10` activation. Restore the latest post-seal chaindata snapshot at `s3://vinu-blockchain-genesis/chaindata-snapshots/` — see [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash) for the recovery procedure.
 
 Latest public snapshot: `https://vinu-blockchain-genesis.s3.amazonaws.com/chaindata-snapshots/testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz` (published 2026-08-20, tip block 1,585,766 / epoch 6,375). SHA256 `56fb6ed4ca88f4fe202444180036b1a5920560d1879110716d6ae74befa2409d`. Excludes `nodekey` / `keystore/` / `static-nodes.json` so your validator identity is preserved during extraction. It includes `VinuBLS12381`, `VinuLatestEVM`, and `SfcV2Patch7`/`SfcV2Patch8`/`SfcV2Patch9`/`SfcV2Patch10` all active.
@@ -36,13 +36,7 @@ Context: the 2026-04-23 mainnet RPC recovery required exactly this sequence afte
 
 ### 1.1 Reinstalling Opera
 
-* `pkill opera` _(stop the node)_
-* `cd VinuChain`
-* `git pull` _(pull the VinuChain directory)_
-* `make` _(rebuild the build folder)_
-* `sudo rm -rf /home/{user}/.opera/chaindata` _(delete chaindata folder, replace {user})_
-* _Sync_ [_Read-Only Node_](read-only-node.md)
-* _Start_ [_Validator_](become-a-validator.md)
+Follow [§4.1](#id-4.1-syncing-error), then start your [validator](become-a-validator.md#run-your-vinuchain-validator-node) again if you run one.
 
 ### **1.2 Release binary download fails or produces an empty file** <a href="#id-1.2-release-binary-download-fails" id="id-1.2-release-binary-download-fails"></a>
 
@@ -75,7 +69,7 @@ Never run a binary whose published SHA256 does not match.
 
 ### **1.3 Resuming an interrupted snapshot download** <a href="#id-1.3-resuming-an-interrupted-snapshot-download" id="id-1.3-resuming-an-interrupted-snapshot-download"></a>
 
-Chaindata snapshots from `s3://vinu-blockchain-genesis/chaindata-snapshots/` are typically ~1 GiB compressed. Long-running downloads over SSM can be cut short by an SSM session timeout (20 min default), CloudFlare connection drop, or a transient instance networking blip. To make the download resumable, always pass `curl -C - -o <file> <url>`:
+Testnet chaindata snapshots from `s3://vinu-blockchain-genesis/chaindata-snapshots/` are ~1.4 GiB compressed; the [mainnet snapshot](../vinuchain-mainnet/snapshot-recovery.md) is 70.1 GiB. Long-running downloads over SSM can be cut short by an SSM session timeout (20 min default), CloudFlare connection drop, or a transient instance networking blip. To make the download resumable, always pass `curl -C - -o <file> <url>`:
 
 ```
 curl -C - -o testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz \
@@ -94,18 +88,18 @@ To prune the `datadir`, please use the following steps:
 
 ### **2.1 Manual pruning** <a href="#id-2.1-manual-pruning" id="id-2.1-manual-pruning"></a>
 
-* Stop the node `pkill opera`
-* Run at the terminal: `./opera snapshot --db.preset <preset> prune-state`
+* [Stop the node](#how-to-stop-a-node)
+* Run at the terminal: `./opera snapshot prune-state --datadir <datadir>`
 
 The state pruning process may take a couple of hours for every hundreds of GBs of data and the amount of time required will depend on the machine's speed. Thus, you can run with `nohup`.
 
 ### **2.2 Automatic pruning** <a href="#id-2.2-automatic-pruning" id="id-2.2-automatic-pruning"></a>
 
-You can run a node with `--gcmode` flag, either `--gcmode full` or `--gcmode light`.&#x20;
+The node already prunes new state by default, the same as `--gcmode light`. `--gcmode full` prunes more.
 
 Note that
 
-* Both `--gcmode full` and `--gcmode light` will prune data that is processed after gcmode is enabled. Old data (before gcmode is enabled) is untouched.
+* Neither mode removes state written before the node last started. Use [manual pruning](#id-2.1-manual-pruning) for that.
 * Validator node can use `--gcmode light` but should not use `--gcmode full`.
 * `--gcmode full` option will prune much more EVM nodes than `--gcmode light` at expense of worse performance.
 
@@ -190,24 +184,19 @@ If your node is in dirty state (it may happen occasionally), do a fresh resync a
 
 * Stop the node
 * Back up the validator identity files (`<datadir>/keystore/`, `<datadir>/go-opera/nodekey`), then move the broken datadir aside (the legacy default is `~/.opera`)
-* Rebuild the current binary: `git clone https://github.com/VinuChain/VinuChain.git && cd VinuChain && git checkout v2.0.49-elemont && make opera` (requires Go 1.25.13+)
+* Rebuild the current binary: `cd VinuChain && git fetch --tags && git checkout v2.0.49-elemont && make opera` (requires Go 1.25.13+). On a new machine, run `git clone https://github.com/VinuChain/VinuChain.git` first.
 * Bootstrap the datadir again — see [Read-Only Node → Bootstrap the Chain Data](read-only-node.md). A fresh datadir cannot be replayed from an old genesis file on either network, and starting opera on an empty datadir with no bootstrap fails with `Failed to make engine: missing --genesis flag for an empty datadir`.
 * Run your node again in read mode
 
 ### **4.2 Slow syncing** <a href="#id-4.2-slow-syncing" id="id-4.2-slow-syncing"></a>
 
-Check your machine specs if it meets the minimum requirements.
-
-* IOPS greater than 5000 (higher is better)
-* connection speed > 1 Gbps (some ppl run with 10 or 20, if they can)
-* cores: more than 4 cores (the number of cores is not important unless you will use it for serving API calls).
-* CPU: > 3GHz.
+Check that your machine meets the [Node Specifications](read-only-node.md#node-specifications).
 
 You can also check the following flags, if you're using them to run your node. You can adjust to values suitable to your usage.
 
 * maxpeers flag: default is 50, you can adjust it depending on your machine.
 * cache flag: --cache 15792 (A larger value can give better performance).
-* gcmode: gcmode is not enabled by default. If enabled, gcmode (light or full) it will take some extra CPU and time.
+* gcmode: without this flag the node prunes old state, the same as `--gcmode light`. `--gcmode full` prunes more but is slower. `--gcmode archive` turns pruning off.
 
 You can also increase the value of `ulimit` on your machine.
 
@@ -232,7 +221,7 @@ Read the validator's pubkey from the SFC contract (replace `<VID>` with the vali
 sfcc.getValidatorPubkey(<VID>)
 ```
 
-A canonical pubkey is **66 bytes / 134 hex characters** and starts with `0xc004…`. Anything shorter (especially 65 bytes / 132 hex characters starting with `0x04…`) is malformed.
+A canonical pubkey is **66 bytes / 134 hex characters** and starts with `0xc004…`. Anything shorter (especially 65 bytes / 132 hex characters starting with `0x04…`) is malformed. For such a validator, the node logs `Skipping validator with malformed pubkey at epoch seal`.
 
 You can also confirm by reading `getEpochAccumulatedRewardPerToken(epoch, <VID>)` for several recent epochs — a malformed validator returns `0` at every epoch, while a healthy validator's value strictly increases.
 
@@ -240,29 +229,18 @@ You can also confirm by reading `getEpochAccumulatedRewardPerToken(epoch, <VID>)
 
 `unlockStake` cannot be called directly on a stuck delegation — it reverts with `"claim rewards blocked by corruption; wait for epoch correction"`. The revert comes from a per-delegator reward-stashing cursor (`stashedRewardsUntilEpoch[delegator][validatorID]`) that advances by **at most 100 epochs per call** to any function that triggers `_stashRewards`. For a delegator on a long-active malformed validator, the cursor lags `currentSealedEpoch` by hundreds or thousands of epochs, and `unlockStake`'s guard refuses the call until the cursor is fully caught up.
 
-The fix is to call `delegate(<VID>)` repeatedly with a tiny `msg.value` until the cursor catches up, then unlock and withdraw.
+The fix is to call `stashRewards` repeatedly until the cursor catches up, then unlock and withdraw.
 
-#### Phase 1 — advance the cursor to currentSealedEpoch
+#### Phase 1 — advance the cursor
 
-`delegate(<VID>)` calls `_rawDelegate`, which calls `_stashRewards`, which advances the cursor by up to 100 epochs per invocation. The minimum delegation amount is **0.01 VC** (`minDelegation()`). Calculate how many calls you need:
-
-```javascript
-const sealed = await sfcc.currentSealedEpoch()
-const cursor = await sfcc.stashedRewardsUntilEpoch(yourAddress, <VID>)
-const calls  = Math.ceil((sealed - cursor) / 100)
-console.log(`need ${calls} delegate calls of 0.01 VC each (= ${calls * 0.01} VC + gas)`)
-```
-
-Issue them in a loop:
+`stashRewards` advances the cursor by up to 100 epochs per call and adds no stake. Send one transaction at a time and wait for it to confirm:
 
 ```javascript
-const tinyAmount = web3.toWei("0.01", "vc")
-for (let i = 0; i < calls; i++) {
-  await sfcc.delegate(<VID>, { from: yourAddress, value: tinyAmount })
-}
+sfcc.stashRewards(yourAddress, <VID>, { from: yourAddress })
+sfcc.stashedRewardsUntilEpoch(yourAddress, <VID>)   // the cursor
 ```
 
-Each call costs 0.01 VC of stake (added to `getStake[yourAddress][<VID>]` as **unlocked** stake) plus normal gas. After the loop, `stashedRewardsUntilEpoch == currentSealedEpoch` and the corruption guard in `unlockStake` will pass.
+Repeat until `stashRewards` reverts with `"nothing to stash"`. The cursor is then at the last payable epoch (`sfcc.currentSealedEpoch()`, or the validator's `deactivatedEpoch` if it was deactivated) and the corruption guard in `unlockStake` will pass. Each call costs only gas.
 
 #### Phase 2 — unlock the locked stake (zero penalty)
 
@@ -282,8 +260,7 @@ If any value is non-zero, the validator was rewarding for some span of its lifet
 #### Phase 3 — undelegate and withdraw
 
 ```javascript
-// Undelegate everything (the original locked amount + the 0.01 VC * calls
-// you added during phase 1, all of which are now unlocked).
+// Undelegate everything.
 const total = (await sfcc.getStake(yourAddress, <VID>))
 sfcc.undelegate(<VID>, total)
 // Note the wrID emitted by Undelegated(delegator, <VID>, wrID, total).
@@ -296,7 +273,7 @@ You receive the full delegation back to your wallet at `withdraw`. No fees beyon
 
 ### Why this dance is necessary
 
-The reward-stashing cursor is bounded by `MAX_CORRUPTION_CHECK_EPOCHS = 100` per call to limit gas. The cursor was designed to keep a per-delegator scan of `accumulatedRewardPerToken[validatorID]` monotonic so a downward "rate inversion" cannot mint phantom rewards — but the same scan also has to walk forward through quiet (zero-reward) epochs to update the cursor, even when there's nothing to stash. The public `stashRewards()` helper specifically reverts on `"nothing to stash"`, and `claimRewards` / `restakeRewards` revert on `"zero rewards"`, so neither lets you advance the cursor on a zero-rewards validator. `delegate` is the only public path that calls `_stashRewards` without a `rewards != 0` precondition.
+The reward-stashing cursor is bounded by `MAX_CORRUPTION_CHECK_EPOCHS = 100` per call to limit gas. The cursor was designed to keep a per-delegator scan of `accumulatedRewardPerToken[validatorID]` monotonic so a downward "rate inversion" cannot mint phantom rewards — but the same scan also has to walk forward through quiet (zero-reward) epochs to update the cursor, even when there's nothing to stash. `claimRewards` and `restakeRewards` revert on `"zero rewards"`, which also rolls back the cursor. `stashRewards` counts cursor movement as progress since the Cycle-165 SFC, which is live on both networks, so it can cross those epochs.
 
 ### Future prevention
 
@@ -316,7 +293,7 @@ This is different from [§6](#id-6.-delegated-stake-stuck-on-a-non-rewarding-val
 
 ### What to do — and what NOT to do
 
-* **Do NOT** attempt repeated `delegate` / `undelegate` calls to try to force the cursor forward. Unlike the §6 procedure, walking the cursor by hand on a **rewarding** validator can mint more than you are actually owed, so this path is unsafe here and must not be used.
+* **Do NOT** call `delegate`, `undelegate` or `stashRewards` to move the cursor yourself. Retry as below, and report it if it still fails.
 * If you were one of the 12 affected delegators: your cursor was corrected at block 1,508,211 — **retry Claim or Restake now**. It should succeed.
 * If you **still** see this symptom after the fix:
   * **Check your node/RPC is past block 1,508,211 and running v2.0.49-elemont.** A non-upgraded node diverges with `wrong event epoch hash` and shows stale state — upgrade and re-sync from the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md).
@@ -408,7 +385,7 @@ Anything `>= v2.0.8-elemont` clears the drift-cap lockout; `v2.0.49-elemont` is 
 
 #### Bring it up as a read node and confirm it re-peers
 
-Start **without** the validator flags first and let it catch up. `--nat extip` is effectively required — without it your node advertises `127.0.0.1` and stalls at `net.peerCount == 1` (see [Stuck at net.peerCount == 1](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer)):
+Start **without** the validator flags first and let it catch up. `--nat extip` is effectively required — without it your node advertises `127.0.0.1` and stalls at `net.peerCount == 1` (see [Stuck at net.peerCount == 1](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer)). The commands below listen on port 5050. If your firewall opens another port, such as 3000, add `--port 3000` to both:
 
 ```bash
 cd $HOME/vinuchain-upgrade/build
@@ -420,9 +397,9 @@ nohup ./opera \
 echo $! > opera.pid    # record THIS read node's PID for a targeted stop in step 4
 ```
 
-`<datadir>` is the directory you restored the snapshot into in the previous step — the one holding your preserved `keystore/` and `go-opera/nodekey`. **Omit `--datadir` only if that directory is the default `~/.opera`**; otherwise the node will boot the wrong (default) database and fail to find your validator identity.
+`<datadir>` is the directory you restored the snapshot into in the previous step — the one holding your preserved `keystore/` and `go-opera/nodekey`. **Always pass `--datadir`.** Without it the node opens the default directory (on Linux `~/.vinuchain`, or an existing legacy `~/.opera`), which can be the wrong database without your validator identity.
 
-Verify catch-up — attach with `./opera attach` (or `./opera attach <datadir>/opera.ipc` if you started with a custom `--datadir`):
+Verify catch-up — attach with `./opera attach <datadir>/opera.ipc`:
 
 - `net.peerCount` climbs to 4+.
 - `New DAG summary` log lines show `age=` in seconds/milliseconds, not hours.
@@ -504,7 +481,7 @@ print('Now run in the Opera console:  loadScript("%s")' % path)
 PY
 ```
 
-Then inside the Opera console (`./opera attach`), paste the `loadScript` line the script printed, e.g.:
+Then inside the Opera console (`./opera attach <datadir>/opera.ipc`), paste the `loadScript` line the script printed, e.g.:
 
 ```javascript
 loadScript("/home/YOUR_USER/sfc_console.js")

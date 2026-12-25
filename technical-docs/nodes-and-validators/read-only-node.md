@@ -6,11 +6,7 @@ description: How to run a Read-Only Node
 
 ## Read-Only Nodes
 
-Read-Only Nodes are nodes that do not participate in the consensus process. Instead, they connect to full nodes or the network's APIs to retrieve information from the blockchain.&#x20;
-
-Read-only nodes can be used for various purposes, such as querying transaction history, checking account balances, and monitoring network activity.&#x20;
-
-They are "read-only" because they cannot write or create new transactions on the blockchain; they can only read and display data.
+Read-only nodes sync and verify the chain but do not take part in consensus. Use one to query transaction history and balances, monitor network activity, or submit transactions, which it passes on to the other nodes.
 
 _**You must install a read-only node before you can upgrade to a validator node!**_
 
@@ -26,16 +22,18 @@ We recommend the following or better:&#x20;
 
 m5.xlarge General Purpose Instance with 4 vCPUs (3.1 GHz), 16GB of memory, up to 10 Gbps network bandwidth, and at least 500 GB of disk space. AWS m6i.2xlarge, c6i.4xlarge can provide better performance.
 
+* CPU: faster than 3.0 GHz. More than 4 cores matters only if you serve API calls.
+* Disk: SSD or NVMe with more than 5000 IOPS (AWS gp2 has up to 16000).
+* Network: at least 1 Gbps.
+
 We would recommend going with Ubuntu Server 22.04 LTS (64-bit).&#x20;
 
 ### **Network Settings**&#x20;
 
 * Open **port 22** for SSH
-* Open **port 5050** for both TCP and UDP traffic.
-* Open **port 3000**
-* Open **port 4000**
+* Open **port 3000** for both TCP and UDP traffic. The commands on this page use it (`--port 3000`).
 
-A custom port can be used with `--port` flag when run your opera node.
+If you start the node with another `--port`, open that port instead. Without the flag, the node uses **5050**.
 
 ### **Set up Non-Root User**&#x20;
 
@@ -61,18 +59,9 @@ If there is already a non-root user available, you can skip this step.
 * Make sure to paste your public SSH key into the `authorized_keys` file of the newly created user in order to be able to log in via SSH.
 
 ```
-# Enable sudo without password for the user
-(validator)$ sudo vi /etc/sudoers
+# Set the password that sudo will ask the new user for
+(validator)$ sudo passwd {USERNAME}
 ```
-
-Add the following line to the end of the file:&#x20;
-
-```
-{USERNAME} ALL=NOPASSWD: ALL
-```
-
-* If this doesn't work for you, try `sudo passwd nonrootusername`
-* Not required in 22.04
 
 Now close the root SSH connection to the machine and log in as your newly created user:
 
@@ -105,13 +94,6 @@ First, install the required build tools:
 (validator)$ sudo mv go /usr/local
 ```
 
-If that didn't work, you could also try:
-
-```
-# Install go
-(validator)$ sudo snap install go --classic
-```
-
 Export the required Go paths:
 
 ```
@@ -126,7 +108,7 @@ export PATH=$GOPATH/bin:$GOROOT/bin:$PATH
 
 If the final line did not work for you, try `(validator)$ . ~/.bash_aliases` instead.
 
-Alternatively, install Go via snap:
+Alternatively, install Go via snap, which does not need the exports above:
 
 ```
 (validator)$ sudo snap install go --classic
@@ -160,13 +142,13 @@ v2.0.49-elemont
 
 A new node needs an existing copy of the chain before it can follow the network.
 
-Historically that was done by replaying a **genesis file** — a configuration file describing the network's initial state — from block zero. **That is no longer valid on either network.** Both mainnet and testnet have since activated consensus upgrades at specific epoch seals, and a replay from an old genesis re-applies those upgrades at the wrong blocks, producing a node the network rejects.
+Historically that was done by replaying a **genesis file** — a configuration file describing the network's initial state — from block zero. **The original genesis files are no longer valid on either network.** Both mainnet and testnet have since activated consensus upgrades at specific epoch seals, and a replay from an old genesis re-applies those upgrades at the wrong blocks, producing a node the network rejects.
 
 Bootstrap from the published chaindata snapshot for your network instead:
 
 **Mainnet:**
 
-Current mainnet installs must restore the latest chaindata snapshot instead of replaying from a genesis file:
+Current mainnet installs should restore the latest chaindata snapshot (or use the [regenerated genesis](#alternative-bootstrap-from-the-regenerated-genesis)):
 
 ```text
 https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
@@ -183,7 +165,7 @@ SHA256: `969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31` (tip 
 ```
 
 {% hint style="warning" %}
-**Do not bootstrap current mainnet from a genesis file.** The distributed 2024 mainnet genesis pre-dates every ELEMONT-era upgrade flag. A fresh replay under `v2.0.49-elemont` seals those flags at different blocks than the live chain did, so the node computes a different epoch-state hash and rejects current-tip events with `err="wrong event epoch hash"`. The snapshot above, and the regenerated genesis below, were both produced after all five activation seals (2026-08-29/30); they are the only valid mainnet bootstraps. The older mainnet genesis files remain archival only.
+**Do not bootstrap current mainnet from the 2024 genesis file.** It pre-dates every ELEMONT-era upgrade flag. A fresh replay under `v2.0.49-elemont` seals those flags at different blocks than the live chain did, so the node computes a different epoch-state hash and rejects current-tip events with `err="wrong event epoch hash"`. The snapshot above, and the regenerated genesis below, were both produced after all five activation seals (2026-08-29/30); they are the only valid mainnet bootstraps. The older mainnet genesis files remain archival only.
 {% endhint %}
 
 #### Alternative: bootstrap from the regenerated genesis
@@ -252,13 +234,13 @@ First, start the **Opera read-only node** to interact with it and to create a va
 (validator)$ cd build/
 (validator)$ nohup ./opera --port 3000 --nat extip:<YOUR_PUBLIC_IPV4> \
     --datadir ./datadir \
-    --bootnodes enode://e2a95c1b8d85b018b8e88133bec342801b42e19b59a52e030462d04a5549f02fc57215b4ca97771ec6b3a0d30a78603fdccd2b5091c44f6ac439d6c8be8bc539@44.239.129.39:3000 \
+    --bootnodes "enode://e2a95c1b8d85b018b8e88133bec342801b42e19b59a52e030462d04a5549f02fc57215b4ca97771ec6b3a0d30a78603fdccd2b5091c44f6ac439d6c8be8bc539@44.239.129.39:3000,enode://7a45d086b9c82bd3677a76d36e003b9490066d56b612f33d05cb4d242212acd4e5cab4abbcb15a0df9aa499e41b4b4e868d82ba1c509c1990c9217dfe4607775@44.239.129.39:3001,enode://d8e37eeba79b2c52dcba6e396ff907f27a6a8f7db34528cb8636bc3271291657a01c5649bff53429cea8a23b03fac13a178813c34c6d17d14f7b810a988393b5@44.239.129.39:3002,enode://3f15b5ac22dea3e37a90cd9378cf0cd4ed9ea122851846c8108fcc7d2c7e709ea4a089cf3da93c0d3d3053250417cf0ea9ad9eff0aa77ff07d76b6cf267a2937@44.239.129.39:3003" \
     > opera.log &
 ```
 
 There are different ways to Run your read-only node.
 
-Note that **https** and **ws** must **not** be enabled on a server that stores wallet account.
+Note that **http** and **ws** must **not** be enabled on a server that stores wallet account.
 
 Starting up your node will look something like this:
 

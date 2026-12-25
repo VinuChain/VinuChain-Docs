@@ -16,7 +16,7 @@ Current minimum stake is `sfcc.minSelfStake()`
 
 `pubkey` MUST be the canonical lachesis-base wire format: 66 bytes, beginning with the `0xc0` Secp256k1 type-byte followed by a 65-byte uncompressed secp256k1 public key (`0x04` marker + 32-byte X coordinate + 32-byte Y coordinate). As a hex string with the `0x` prefix that is 134 characters total: `0xc004` + 128 hex characters.
 
-The canonical way to obtain a correctly-shaped pubkey is to run `./opera validator new` (see [Become a validator](become-a-validator.md#create-a-new-validator-key)). Copy the value labeled `Public key:` byte-for-byte — opera always emits the canonical format.
+The canonical way to obtain a correctly-shaped pubkey is to run `./opera validator new --datadir ./datadir` (see [Become a validator](become-a-validator.md#create-a-new-validator-key)). Copy the value labeled `Public key:` byte-for-byte — opera always emits the canonical format.
 
 **Do not** construct the pubkey by other means. Submitting a 65-byte payload that begins with `0x04` (the bare uncompressed key without the `0xc0` type-byte) is the most common failure mode — it superficially looks like an ECDSA pubkey but is not the format lachesis-base verifies signatures against. A validator admitted with that shape produces no verifiable consensus events, earns zero uptime, and any stake delegated to it earns zero rewards.
 
