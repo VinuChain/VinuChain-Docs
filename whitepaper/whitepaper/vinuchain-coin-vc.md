@@ -36,20 +36,4 @@ The gas fees (denominated in VC) within each validated block on VinuChain are di
 2. 30% of the base fee is burned, capped at what is left after the refund. Priority tips are not burned.
 3. The rest is recorded as the validator's fee earnings. The SFC staking contract issues 70% of that amount as rewards to validators and their delegators; the other 30% is never reissued.
 
-Users who stake to receive feeless transactions get their eligible gas costs back within the same transaction, up to a quota that accrues per epoch, via the Payback fee-refund system.
-
-{% hint style="info" %}
-**Implementation note — fee-refund timing.**
-The original whitepaper described a 24-hour cash-back window. The live
-implementation uses the **epoch-based Payback** model: stakers accrue a
-refund quota each epoch (proportional to their share of total stake), and
-the refund is applied in-protocol as a `feeRefund` on the transaction receipt
-rather than from a separate pool. Refunds are suppressed when the EIP-1559
-base fee is above its configured floor (congestion guard). See the
-[Feeless Transactions](../../technical-docs/smart-contracts/feeless-transactions.md)
-page for current parameters (mainnet PaybackV2 Quota contract
-`0x5d989a2d65d049e2198d91d8ddc31c918f2544ab`, minStake 10 VC).
-{% endhint %}
-
-<br>
-
+Users who stake to receive feeless transactions get their eligible gas costs back within the same transaction, up to a quota that accrues per epoch, via the Payback fee-refund system. No refund is paid while the base fee is above its configured floor. See [Feeless Transactions](../../technical-docs/smart-contracts/feeless-transactions.md) for the current parameters.

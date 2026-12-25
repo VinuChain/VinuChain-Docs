@@ -16,5 +16,5 @@ In contrast to Fantom, VinuChain introduces a Quota System, a unique mechanism t
 
 This architectural design choice offers two major benefits. Firstly, it allows users who can stake VC to conduct transactions without worrying about gas fees, making microtransactions viable and promoting broader network usage. Secondly, it adds a layer of incentive for users to hold and stake VC, indirectly promoting network security by increasing the staked supply.
 
-We will further elaborate on the unique Quota System (Section 5) and the consensus mechanism (Section 4). It is important to note, however, that while the Quota System and Consensus Mechanism both serve pivotal roles in the functioning of VinuChain, they operate independently of each other; the Quota System is not a part of the Consensus Mechanism.
+Section 4 describes the consensus mechanism and Section 5 the Quota System.
 

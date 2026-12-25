@@ -26,14 +26,6 @@ Lachesis operates on a Byzantine Fault Tolerance (BFT) consensus mechanism, an a
 
 ### 4.5 Resistance to Sybil and Double Spend Attacks
 
-The Lachesis protocol used in the VinuChain network enhances the speed, security, and scalability of blockchain transactions. However, equally important to the functioning of a blockchain network is its ability to withstand and respond to potential attacks. VinuChain, leveraging the innate properties of the Lachesis protocol, has an inherent mechanism to tackle these challenges.
-
-One type of attack that the Lachesis protocol successfully defends against is the Sybil attack. In a Sybil attack, a malicious actor attempts to control the network by creating a large number of pseudonymous identities to gain a disproportionate influence. The Lachesis protocol mitigates this risk by associating a 'weight' with each node based on the amount of VC token staked. This staking mechanism ensures that an attacker would need to control a significant portion of the total VC tokens to launch a successful attack, which would be prohibitively expensive and impractical.
+The Lachesis protocol defends against Sybil attacks. In a Sybil attack, a malicious actor attempts to control the network by creating a large number of pseudonymous identities to gain a disproportionate influence. The Lachesis protocol mitigates this risk by associating a 'weight' with each node based on the amount of VC token staked. This staking mechanism ensures that an attacker would need to control a significant portion of the total VC tokens to launch a successful attack, which would be prohibitively expensive and impractical.
 
 Another strength of the Lachesis protocol is its resistance to Double Spending attacks. In this type of attack, a malicious actor attempts to spend the same amount of cryptocurrency more than once. The asynchronous nature of the Lachesis protocol means that transactions are processed and confirmed in real-time, leaving a small window for a double-spending attempt. Furthermore, the Byzantine fault tolerance of the protocol guarantees that as long as faulty or malicious validators hold less than one-third of the staked VC, such attacks are successfully averted.
-
-### 4.6 Future Security Challenges
-
-The Lachesis protocol’s robustness, coupled with the use of Elliptic Curve Encryption Technology (ECC), ensures that VinuChain is well-equipped to resist and respond to various network attacks. The network's design takes into account both the present landscape of blockchain security and future potential challenges, ensuring a dynamic, scalable, and secure network capable of providing feeless transactions.
-
-<br>
