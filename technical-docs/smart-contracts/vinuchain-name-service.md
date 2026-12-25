@@ -152,7 +152,8 @@ The feed is refreshed by a scheduled workflow in `vinuchain-lists` that prices V
 from CoinGecko, compares it with the VinuSwap V3 pools, and submits
 `VinuUsdOracle.setLatestAnswer(...)`. The pools are advisory: they are too thin
 to overrule CoinGecko. If CoinGecko is unavailable, a scheduled run uses the
-pool price, but only for a move of at most 20 %. The workflow is scheduled every hour at 17 minutes past the hour.
+pool price, but only for a move of at most 20 %. The workflow is scheduled every
+hour at 17 minutes past the hour.
 GitHub skips some scheduled runs, so updates can be further apart than that.
 
 ### Key management
