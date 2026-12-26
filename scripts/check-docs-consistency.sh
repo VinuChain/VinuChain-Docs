@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
-# Docs consistency gate. Fails on:
-#  - internal/ops intel patterns (key locations, AWS identifiers, internal IPs)
-#  - known-stale contract addresses outside the historical upgrade log
-#  - the wrong-network-id regression
-#  - stale bare VinuScan domain links
-#  - mojibake marker characters from mis-decoded UTF-8
-#  - duplicate manual anchor IDs
-#  - broken relative links in SUMMARY.md
-#  - code blocks that break when rendered or pasted
+# Docs consistency gate for this repo. Each check below says what it guards.
 # Run from the repo root: ./scripts/check-docs-consistency.sh
 set -u
 
-for cmd in awk dirname find grep sed sort uniq; do
+# Required commands must exist before anything runs. A missing tool (e.g. a
+# stripped PATH) must fail loudly here, not let a later check pass without
+# running. This guard catches a missing command; the perl and awk checks below
+# also catch a command that exists but errors mid-run. The guard must stay above
+# the `cd`: with dirname missing, `cd "$(dirname "$0")/.."` becomes `cd "/.."`
+# and the checks would scan the whole disk.
+for cmd in awk dirname find grep perl sed sort uniq xargs; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "FAIL: required command not found: $cmd" >&2
     exit 127
@@ -108,21 +106,40 @@ for marker in SfcV2Patch7 SfcV2Patch8 SfcV2Patch9 SfcV2Patch10 v2.0.41 v2.0.43 v
   fi
 done
 
-# 10) Every relative link in the root README must resolve to a file or directory.
-while IFS= read -r target; do
-  target="${target%%#*}"
-  [ -n "$target" ] || continue
-  [ -e "$target" ] || err "README.md links to missing path: $target"
-done < <(grep -oE '\]\([^)]+\)' README.md | sed 's/^](//; s/)$//' | grep -Ev '^(https?:|mailto:|#)')
+# 10) Every relative link and image must resolve, on every page. SUMMARY.md must
+#     link to files, not folders. Every image in .gitbook/assets must be used.
+if out=$(find . -name '*.md' -not -path './.git/*' -print0 | xargs -0 perl -MFile::Basename -e '
+  my (%used, @bad);
+  for my $page (@ARGV) {
+    open my $fh, "<", $page or die "$page: $!";
+    my $text = do { local $/; <$fh> };
+    $text =~ s/^[ \t]*```.*?^[ \t]*```[ \t]*\r?$//msg;
+    my @links = $text =~ /(?:src|href)="([^"]*)"/g;
+    push @links, $+ while $text =~ /\]\((?:<([^>]*)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+"[^"]*")?\)/g;
+    for my $link (@links) {
+      next if $link =~ /^(?:[a-z]+:|#|$)/i;
+      (my $path = $link) =~ s/#.*//;
+      $path =~ s/%([0-9a-f]{2})/chr hex $1/gie;
+      $path =~ s/\\(.)/$1/g;
+      my $target = dirname($page) . "/$path";
+      $used{basename($path)} = 1 if $path =~ m{\.gitbook/assets/};
+      push @bad, "$page: $link" unless $page eq "./SUMMARY.md" ? -f $target : -e $target;
+    }
+  }
+  for my $image (glob ".gitbook/assets/*") {
+    push @bad, "$image: no page uses this image" unless $used{basename($image)};
+  }
+  print map { "$_\n" } @bad;
+  exit 0;
+'); then
+  [ -n "$out" ] && err "broken relative link or unused image:"$'\n'"$out"
+else
+  err "relative-link/image check did not run (perl missing or errored)"
+fi
 
-# 11) Every relative link in SUMMARY.md must resolve to a file.
-while IFS= read -r target; do
-  [ -f "$target" ] || err "SUMMARY.md links to missing file: $target"
-done < <(grep -oE '\]\([^)]+\)' SUMMARY.md | sed 's/^](//; s/)$//' | grep -v '^http')
-
-# 12) Code blocks must be closed, hold no hint boxes, and have nothing after a
+# 11) Code blocks must be closed, hold no hint boxes, and have nothing after a
 #     line-continuation backslash.
-out=$(find . -name '*.md' -not -path './.git/*' -exec awk '
+if out=$(find . -name '*.md' -not -path './.git/*' -exec awk '
   function unclosed() { if (open) print file ":" start ": code block is never closed" }
   FNR == 1 { unclosed(); open = 0; file = FILENAME }
   { sub(/\r$/, "") }
@@ -133,9 +150,10 @@ out=$(find . -name '*.md' -not -path './.git/*' -exec awk '
   open && index($0, "{% hint") { print FILENAME ":" FNR ": hint box inside a code block" }
   open && /\\[ \t]+$/ { print FILENAME ":" FNR ": space after a trailing backslash" }
   END { unclosed() }
-' {} +)
-if [ -n "$out" ]; then
-  err "broken code block found:"$'\n'"$out"
+' {} +); then
+  [ -n "$out" ] && err "broken code block found:"$'\n'"$out"
+else
+  err "code-block check did not run (awk missing or errored)"
 fi
 
 if [ "$fail" -ne 0 ]; then

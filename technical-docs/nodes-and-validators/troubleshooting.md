@@ -1,14 +1,12 @@
 # Troubleshooting
 
-## Troubleshooting
-
 {% hint style="warning" %}
 **Testnet operators running or installing v2.x-elemont**: see the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md) first. Two failure modes need dedicated recovery steps that the legacy procedures on this page do not cover:
 
 - **Validator offline >1,000 epochs cannot rejoin** → upgrade to v2.0.49-elemont. The `validatePeerProgress` drift cap that caused this was removed in v2.0.8 (see [§8.2](#id-8-2)). If the peer count then stays at 1, see [Chain Upgrade Guide → stuck peercount](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer).
-- **`WARN Incoming event rejected ... err="wrong event epoch hash"`** → resync from any published testnet genesis **does not work** on current binary rules because every one predates the sealed `SfcV2Patch10` activation. Restore the latest post-seal chaindata snapshot at `s3://vinu-blockchain-genesis/chaindata-snapshots/` — see [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash) for the recovery procedure.
+- **`WARN Incoming event rejected ... err="wrong event epoch hash"`** → resync from any published testnet genesis **does not work** on current binary rules because every one predates the sealed `SfcV2Patch10` activation. Restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) — see [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash) for the recovery procedure.
 
-Latest public snapshot: `https://vinu-blockchain-genesis.s3.amazonaws.com/chaindata-snapshots/testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz` (published 2026-08-20, tip block 1,585,766 / epoch 6,375). SHA256 `56fb6ed4ca88f4fe202444180036b1a5920560d1879110716d6ae74befa2409d`. Excludes `nodekey` / `keystore/` / `static-nodes.json` so your validator identity is preserved during extraction. It includes `VinuBLS12381`, `VinuLatestEVM`, and `SfcV2Patch7`/`SfcV2Patch8`/`SfcV2Patch9`/`SfcV2Patch10` all active.
+The current public snapshot, with its address and checksum, is in the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). It leaves out `nodekey`, `keystore/` and `static-nodes.json`, so extracting it keeps your validator identity.
 {% endhint %}
 
 ## 1. Supported go-opera version <a href="#id-1.-current-version-of-go-opera" id="id-1.-current-version-of-go-opera"></a>
@@ -27,7 +25,7 @@ Before restarting opera — whether after a crash, after a binary swap, or durin
 
 Common cleanup targets if you need to free space urgently:
 
-* `truncate -s 0 /var/log/syslog` — can reclaim 10+ GiB on boxes with unbounded syslog growth.
+* `sudo du -ah /var/log | sort -h | tail` shows the largest logs. Delete old rotated copies such as `syslog.1` and `syslog.*.gz`, and set a size limit in `/etc/logrotate.d/rsyslog`. Do not empty the current syslog: you may need it to look into a crash. If the current syslog is itself huge and you need space now, save any part you still need, then rotate it by hand the way the system does: `sudo mv /var/log/syslog /var/log/syslog.old && sudo systemctl kill -s HUP rsyslog.service`. The `HUP` makes rsyslog reopen its files and start a fresh `/var/log/syslog` — this is exactly what Ubuntu's packaged log rotation runs (`/usr/lib/rsyslog/rsyslog-rotate`). Then compress or delete `syslog.old`.
 * `journalctl --vacuum-size=200M` — quick journal trim.
 * Delete old rotated opera logs, but keep the most recent one in case you need it to look into a crash.
 * `apt-get clean` — typically 100-500 MiB.
@@ -66,7 +64,7 @@ Never run a binary whose published SHA256 does not match.
 
 ### **1.3 Resuming an interrupted snapshot download** <a href="#id-1.3-resuming-an-interrupted-snapshot-download" id="id-1.3-resuming-an-interrupted-snapshot-download"></a>
 
-Testnet chaindata snapshots from `s3://vinu-blockchain-genesis/chaindata-snapshots/` are ~1.4 GiB compressed; the [mainnet snapshot](../vinuchain-mainnet/snapshot-recovery.md) is 70.1 GiB. Long-running downloads over SSM can be cut short by an SSM session timeout (20 min default), CloudFlare connection drop, or a transient instance networking blip. To make the download resumable, always pass `curl -C - -o <file> <url>`:
+Testnet chaindata snapshots from `s3://vinu-blockchain-genesis/chaindata-snapshots/` are ~1.4 GiB compressed; the [mainnet snapshot](../vinuchain-mainnet/snapshot-recovery.md) is 70.1 GiB. Long downloads can be cut short by a remote session timeout or a network drop. To make the download resumable, always pass `curl -C - -o <file> <url>`:
 
 ```
 curl -C - -o testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz \
@@ -75,13 +73,11 @@ curl -C - -o testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz \
 
 The `-C -` flag auto-resumes from the byte offset already on disk if the file exists, or starts from zero if it doesn't. Without it, an interrupted `curl` forces a full redownload and wastes the partial bytes.
 
-Verify the checksum after a successful (or resumed) download — the published SHA256 is in the top-of-page hint block.
+Verify the checksum after a successful (or resumed) download — the published SHA256 is in the guide for [testnet](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) or [mainnet](../vinuchain-mainnet/snapshot-recovery.md).
 
 ## 2. Pruning node state <a href="#id-2.-pruning-node-state" id="id-2.-pruning-node-state"></a>
 
-If your node is about to run out of space, you may consider to extend the machine's storage OR to prune the current node's datadir.&#x20;
-
-To prune the `datadir`, please use the following steps:
+If your node is about to run out of space, extend the machine's storage or prune the datadir.
 
 ### **2.1 Manual pruning** <a href="#id-2.1-manual-pruning" id="id-2.1-manual-pruning"></a>
 
@@ -98,7 +94,7 @@ Note that
 
 * Neither mode removes state written before the node last started. Use [manual pruning](#id-2.1-manual-pruning) for that.
 * Validator node can use `--gcmode light` but should not use `--gcmode full`.
-* `--gcmode full` option will prune much more EVM nodes than `--gcmode light` at expense of worse performance.
+* `--gcmode full` prunes many more EVM nodes than `--gcmode light`, but is slower and needs more RAM. It often needs `--cache 15000` or more.
 
 ## 3. Validator node <a href="#id-3.-validator-node" id="id-3.-validator-node"></a>
 
@@ -121,37 +117,31 @@ On a host with a single opera process, stop it with SIGINT or SIGTERM too, never
 
 ### **3.1 How to rerun a node if it is stopped** <a href="#how-to-rerun-a-node-if-it-is-stopped" id="how-to-rerun-a-node-if-it-is-stopped"></a>
 
-If your node is stopped (for some reason), please examine the server log to identify if there was any issue.&#x20;
-
-After fixing the issue (if any), you can run the node in read mode to sync to the latest block. After it is synced up, you can stop the node and run in validator mode.
-
-Please make sure your node is synced in read mode first, before it is run in validator mode.
+Check the server log for the cause and fix it. Then run the node in read mode until it has synced to the latest block, stop it, and start it in validator mode. Never start directly in validator mode.
 
 ### **3.2 Migration to a new server** <a href="#migration-to-a-new-server" id="migration-to-a-new-server"></a>
 
-If you'd like to migrate your node to a new server, please follow the following steps:
+1. Set up a read node on the new server and let it sync to the latest block.
+2. Stop the old node, and wait at least 40 minutes.
+3. Start validator mode on the new server.
 
-* Set up a 'read' node on a new server, and allow it to run to sync to the latest block.&#x20;
-* Stop the old node in at least 40 mins before run the validator mode on the new server.&#x20;
-* After the old node is stopped for 40 mins, then you can run in validator mode on the new server.&#x20;
-
-Note that, you should not let the old node run again as it will result in a double-sign and slashing of your validator node.
+Never let the old node run again: it would double-sign, and your validator would be slashed.
 
 ### **3.3 How to stop a node** <a href="#how-to-stop-a-node" id="how-to-stop-a-node"></a>
 
 Find the running process of opera using `ps`, and then `kill` the process by id.
 
-Note that, after your node is stopped, if you want to rerun it again, don't run directly in validator mode. Instead, please make sure your node is synced in read mode first, before it is run in validator mode.
+To start it again, follow [§3.1](#how-to-rerun-a-node-if-it-is-stopped).
 
 ### **3.4 Offline node** <a href="#offline-node" id="offline-node"></a>
 
-If your validator node stays down long enough to cross the SFC offline-penalty threshold — **more than 7,200 missed blocks _and_ at least ~5 days offline** (both conditions must be met) — the SFC deactivates it and drops it from the active validator set. Whether you can get that exact validator back depends on the reason for deactivation (see [§8.5](#id-8-5)): on **both networks** an offline-deactivated validator can be reactivated in place — the validator's own `auth` key can call `reactivateValidator(<VID>)` once the anti-flap cooldown has elapsed (the SFC owner can also call it as a lost-key fallback) — but a **slashed** (double-sign) validator cannot be reactivated on either chain.&#x20;
+If your validator node stays down long enough to cross the SFC offline-penalty threshold — **more than 7,200 missed blocks _and_ at least ~5 days offline** (both conditions must be met) — the SFC deactivates it and drops it from the active validator set. You can reactivate a validator that was only offline, but not one that was **slashed** (double-sign): see [§8.5](#id-8-5).
 
 {% hint style="success" %}
 **Came back before the threshold tripped?** You can revive the **same** validator (same validator ID and stake) instead of recreating it — even if the node fell thousands of blocks/epochs behind. See [§8 Reviving a dead or long-offline validator](#id-8.-reviving-a-dead-or-long-offline-validator-testnet). If the SFC has **already** deactivated it, [§8.5](#id-8-5) covers the reactivate-vs-recreate decision; the undelegate/withdraw/recreate steps below are the path when reactivation isn't possible.
 {% endhint %}
 
-For an offline node, you can [undelegate](delegation-calls.md) and wait the validator self-stake withdrawal period — **180 epochs and 3 days** (both must elapse) — before you can withdraw. After that, you can transfer funds to a new wallet and make a new validator if you wish.&#x20;
+For an offline node, you can [undelegate](delegation-calls.md) and wait the validator self-stake withdrawal period — **180 epochs and 3 days** (both must elapse) — before you can withdraw. After that, you can transfer funds to a new wallet and make a new validator if you wish.
 
 Note that, if [undelegating](delegation-calls.md) a locked stake or locked delegation before the locked period is expired, it will incur a penalty.
 
@@ -165,7 +155,7 @@ To shutdown a node permanently, you can simply stop running the node in validato
 
 If your node stake is locked, you will first need to call [unlockStake()](lockup-calls.md) to unlock it.
 
-* A penalty will apply for early unlocking before lockup is expired, based on all lock-up rewards earned (including already-claimed ones). See [Unlock stake prematurely](lockup-calls.md#unlock-stake-prematurely). &#x20;
+* A penalty will apply for early unlocking before lockup is expired, based on all lock-up rewards earned (including already-claimed ones). See [Unlock stake prematurely](lockup-calls.md#unlock-stake-prematurely).
 
 Then you can call [undelegate()](delegation-calls.md), to unstake your stake.
 
@@ -173,7 +163,7 @@ Then there is a validator self-stake bonding period — **180 epochs and 3 days*
 
 <figure><img src="../../.gitbook/assets/image (1).png" alt="" width="375"><figcaption><p>Withdrawal Times</p></figcaption></figure>
 
-## 4. Troubleshooting  <a href="#id-4.-troubleshooting" id="id-4.-troubleshooting"></a>
+## 4. Syncing <a href="#id-4.-troubleshooting" id="id-4.-troubleshooting"></a>
 
 ### **4.1 Syncing error** <a href="#id-4.1-syncing-error" id="id-4.1-syncing-error"></a>
 
@@ -199,11 +189,11 @@ You can also increase the value of `ulimit` on your machine.
 
 ## **5. Increase open files limit** <a href="#increase-open-files-limit" id="increase-open-files-limit"></a>
 
-You can check your current limit value on Linux with the command `ulimit -n`.&#x20;
+You can check your current limit value on Linux with the command `ulimit -n`.
 
-The default value of 1024 may not be enough in some cases. You can adjust the value to the recommended 500,000 open files limit by either:&#x20;
+The default value of 1024 may not be enough in some cases. You can adjust the value to the recommended 500,000 open files limit by either:
 
-* `ulimit -n 500000`&#x20;
+* `ulimit -n 500000`
 * change it in `/etc/security/limits.conf` configuration file, limit type nofile.
 
 ## 6. Delegated stake stuck on a non-rewarding validator
@@ -278,7 +268,7 @@ The current SFC bytecode rejects malformed pubkeys at `createValidator` ingress,
 
 ## 7. Pending rewards shown, but Claim / Restake fails with "zero rewards"
 
-If your staking page shows a **non-zero pending rewards** balance for a validator, but `claimRewards` and `restakeRewards` revert with `"zero rewards"`, your delegation's reward cursor is stuck. This issue was **resolved in v2.0.41-elemont (deployed 2026-06-21)**: the `_rawDelegate` cursor-init fix prevents new first-delegations from stranding rewards, and a one-shot migration corrected the 12 known stuck delegator cursors at the `SfcV2Patch7` activation (block 1,508,211). Claims and restakes for those delegators now succeed.
+If your staking page shows a **non-zero pending rewards** balance for a validator, but `claimRewards` and `restakeRewards` revert with `"zero rewards"`, your delegation's reward cursor is stuck. This was a **testnet** bug, fixed on 2026-06-21 at block 1,508,211 (`SfcV2Patch7`, v2.0.41). New delegations no longer get stuck, and a migration corrected the 12 delegations known to be stuck. Mainnet went straight to the fixed contract on 2026-08-29.
 
 This is different from [§6](#id-6.-delegated-stake-stuck-on-a-non-rewarding-validator): in §6 the validator genuinely never earned rewards, so the pending-rewards figure is zero. Here the validator **is** healthy and earning, the pending-rewards **view** over-reports a non-zero figure, and the claim path reverts because the cursor lags behind.
 
@@ -291,20 +281,18 @@ This is different from [§6](#id-6.-delegated-stake-stuck-on-a-non-rewarding-val
 ### What to do — and what NOT to do
 
 * **Do NOT** call `delegate`, `undelegate` or `stashRewards` to move the cursor yourself. Retry as below, and report it if it still fails.
-* If you were one of the 12 affected delegators: your cursor was corrected at block 1,508,211 — **retry Claim or Restake now**. It should succeed.
-* If you **still** see this symptom after the fix:
-  * **Check your node/RPC is past block 1,508,211 and running v2.0.49-elemont.** A non-upgraded node diverges with `wrong event epoch hash` and shows stale state — upgrade and re-sync from the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md).
-  * If your node is current and the revert persists, your delegation may be a newly surfaced case that was not among the 12 corrected by the migration. **Report it through the official VinuChain channels** — the permanent cursor-init fix prevents brand-new delegations from getting stuck, but the team can apply a targeted correction if a pre-existing delegation was missed.
+* Check that your node or RPC is past block 1,508,211 and runs v2.0.49-elemont. An older node diverges with `wrong event epoch hash` and shows stale state: upgrade it and restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). Then retry Claim or Restake.
+* If it still fails on a current node, report it on the [official Discord](https://discord.gg/vinu). The team can correct a delegation that the migration missed.
 
 ## 8. Reviving a dead or long-offline validator <a href="#id-8.-reviving-a-dead-or-long-offline-validator-testnet" id="id-8.-reviving-a-dead-or-long-offline-validator-testnet"></a>
 
-If your validator has been down, or fell so far behind that it can no longer catch up — the classic "dead validator" — you can in most cases bring **the same validator** (same validator ID, same stake) back to life on **either network** (mainnet chain 207 or public testnet chain 206). If it is still active on-chain you do this entirely yourself ([8.4](#id-8-4)); if the SFC has already offline-deactivated it, both networks' SFC let **you reactivate it yourself** in place ([8.5](#id-8-5)). This section is the end-to-end runbook.
+If your validator has been down, or fell so far behind that it can no longer catch up — the classic "dead validator" — you can in most cases bring **the same validator** (same validator ID, same stake) back to life. The rules are the same on mainnet and testnet. If it is still active on-chain, follow [8.4](#id-8-4). If the SFC has already deactivated it for being offline, you can reactivate it yourself ([8.5](#id-8-5)).
 
 {% hint style="warning" %}
 **There is a hard deadline.** Two separate clocks decide whether you revive in place or have to start over:
 
 1. **The node re-sync clock** — a node that has been offline a long time used to be permanently locked out of re-peering. That limit was removed in `v2.0.8-elemont` (see [8.2](#id-8-2)), so on a current binary a stale node can always re-peer and sync forward, no matter how far behind.
-2. **The on-chain SFC offline clock.** The SFC deactivates an offline validator once it has missed **more than `offlinePenaltyThresholdBlocksNum` (7,200 blocks) _and_ been offline for at least `offlinePenaltyThresholdTime` (~5 days)** — _both_ conditions must hold. Until that trips, your validator keeps `status = 0` and you revive it entirely yourself ([8.4](#id-8-4)). After it trips it leaves the active set: on **testnet** you can call `reactivateValidator(<VID>)` yourself (from the validator `auth` key, offline-only, after an anti-flap cooldown) to restore the **same** ID and stake, and on **mainnet** the same self-service call is available — the deployed SFC bytecode is identical on both chains. A double-sign/slashed validator cannot be reactivated on either chain — those cases need a fresh validator (see [8.5](#id-8-5)).
+2. **The on-chain SFC offline clock.** The SFC deactivates an offline validator once it has missed **more than `offlinePenaltyThresholdBlocksNum` (7,200 blocks) _and_ been offline for at least `offlinePenaltyThresholdTime` (~5 days)** — _both_ conditions must hold. Until that trips, your validator keeps `status = 0` and you revive it entirely yourself ([8.4](#id-8-4)). After it trips, your validator leaves the active set and needs [8.5](#id-8-5).
 {% endhint %}
 
 ### 8.1 First, check your on-chain status <a href="#id-8-1" id="id-8-1"></a>
@@ -454,38 +442,13 @@ The `--bootnodes` value is the **same complete four-enode string** shown in step
 
 ### 8.5 If your validator was already deactivated <a href="#id-8-5" id="id-8-5"></a>
 
-If [8.1](#id-8-1) showed a non-zero `status` / `deactivatedEpoch`, the SFC removed your validator from the active set. What you can do next depends on **why** it was deactivated; the outcome is the same on both networks.
+If [8.1](#id-8-1) showed a non-zero `status` / `deactivatedEpoch`, the SFC removed your validator from the active set. What you can do next depends on **why** it was deactivated. Mainnet and testnet run the same SFC bytecode, so the rules are the same on both.
 
-An **offline-deactivated** validator (status bit `8` only — not slashed, not withdrawn) can be reactivated **in place** on **testnet** (chain 206), keeping the same validator ID and stake. Since `SfcV2Patch8` this is **self-service**: you call `reactivateValidator(<VID>)` from the validator's own `auth` key, provided (a) its status is offline-only, (b) its self-stake still meets `minSelfStake()`, and (c) the anti-flap cooldown has elapsed (`offlinePenaltyThresholdTime`, ~5 days after `deactivatedTime`). The SFC owner can also call it, without the cooldown, as a lost-key fallback. **The same self-service reactivation is available on mainnet — the deployed SFC bytecode is identical on both chains, independent of the `SfcV2Patch*` flags (mainnet flashed the Cycle-165 SFC directly at the `SfcV2` seal). Slashed/double-sign or withdrawn validators cannot be reactivated on either chain — use the recreate path below.**
+An **offline-deactivated** validator (status bit `8` only — not slashed, not withdrawn) can be reactivated **in place**, keeping the same validator ID and stake. This is **self-service**: you call `reactivateValidator(<VID>)` from the validator's own `auth` key, provided (a) its status is offline-only, (b) its self-stake still meets `minSelfStake()`, and (c) the anti-flap cooldown has elapsed (`offlinePenaltyThresholdTime`, ~5 days after `deactivatedTime`). The SFC owner can also call it, without the cooldown, as a lost-key fallback. **Slashed (double-sign) or withdrawn validators cannot be reactivated — use the recreate path below.**
 
 First bring your node back in synced **validator mode** ([8.4](#id-8-4)) so it resumes emitting the moment the SFC re-adds it, observing double-sign safety ([8.3](#id-8-3)).
 
-**Load the SFC into the Opera console.** Fetch the current ABI and build the `sfcc` object. The script is written under your home directory — not world-writable `/tmp`, where another local user could swap the file between generation and `loadScript`:
-
-```bash
-curl -L "https://raw.githubusercontent.com/VinuChain/Vinuchain-Lists/refs/heads/main/contracts/vinuchain/SFC_abi.json" -o "$HOME/SFC_abi.json"
-
-python3 - <<'PY'
-import json, os
-
-home = os.path.expanduser("~")
-abi = json.load(open(os.path.join(home, "SFC_abi.json")))
-
-js = "var abi = " + json.dumps(abi) + ";\n"
-js += 'var sfcc = web3.vc.contract(abi).at("0xFC00FACE00000000000000000000000000000000");\n'
-js += 'console.log("SFC ABI loaded. Use sfcc.functionName(...)");\n'
-
-path = os.path.join(home, "sfc_console.js")
-open(path, "w").write(js)
-print('Now run in the Opera console:  loadScript("%s")' % path)
-PY
-```
-
-Then inside the Opera console (`./opera attach <datadir>/opera.ipc`), paste the `loadScript` line the script printed, e.g.:
-
-```javascript
-loadScript("/home/YOUR_USER/sfc_console.js")
-```
+**Load the SFC into the Opera console** (`./opera attach <datadir>/opera.ipc`) as in [Become a Validator → Initialize SFC](become-a-validator.md#initialize-sfc).
 
 **Reactivate** — from the validator's `auth` address (self-service) or the SFC owner address (fallback). Replace `15` with your validator ID:
 
@@ -507,7 +470,7 @@ sfcc.getEpochValidatorIDs(sfcc.currentEpoch())                // your validator 
 
 #### Slashed / double-sign or withdrawn → recreate
 
-If `sfcc.isSlashed(<VID>)` is `true` (`DOUBLESIGN_BIT = 128`), the validator **cannot be reactivated on either network** — `reactivateValidator` reverts with `"cheaters cannot be reactivated"`. On mainnet, an **offline-deactivated** validator uses the same self-service `reactivateValidator` path described above. Only slashed/double-sign or fully withdrawn validators need the recreate path. Unwind and start over (same as the [§3.4 Offline node](#offline-node) path):
+If `sfcc.isSlashed(<VID>)` is `true` (`DOUBLESIGN_BIT = 128`), the validator **cannot be reactivated** — `reactivateValidator` reverts with `"cheaters cannot be reactivated"`. A fully withdrawn validator cannot be reactivated either. Unwind and start over (same as the [§3.4 Offline node](#offline-node) path):
 
 1. If your stake is locked, [`unlockStake()`](lockup-calls.md) first (an early-unlock penalty may apply).
 2. [`undelegate()`](delegation-calls.md) your self-stake and wait the validator bonding period — **180 epochs and 3 days** (both must elapse).

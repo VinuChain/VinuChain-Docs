@@ -4,21 +4,19 @@ description: How to run a Read-Only Node
 
 # Read-Only Node
 
-## Read-Only Nodes
-
 Read-only nodes sync and verify the chain but do not take part in consensus. Use one to query transaction history and balances, monitor network activity, or submit transactions, which it passes on to the other nodes.
 
 _**You must install a read-only node before you can upgrade to a validator node!**_
 
 ## Launch cloud instance
 
-You can either run a node on your own hardware or use a cloud provider.&#x20;
+You can either run a node on your own hardware or use a cloud provider.
 
-We would recommend choosing one of the big cloud providers, e.g. Amazon AWS.&#x20;
+We recommend one of the big cloud providers, e.g. Amazon AWS.
 
-### **Node Specifications**&#x20;
+### **Node Specifications**
 
-We recommend the following or better:&#x20;
+We recommend the following or better:
 
 m5.xlarge General Purpose Instance with 4 vCPUs (3.1 GHz), 16GB of memory, up to 10 Gbps network bandwidth, and at least 500 GB of disk space. AWS m6i.2xlarge, c6i.4xlarge can provide better performance.
 
@@ -26,16 +24,16 @@ m5.xlarge General Purpose Instance with 4 vCPUs (3.1 GHz), 16GB of memory, up to
 * Disk: SSD or NVMe with more than 5000 IOPS (AWS gp2 has up to 16000).
 * Network: at least 1 Gbps.
 
-We would recommend going with Ubuntu Server 22.04 LTS (64-bit).&#x20;
+We recommend Ubuntu Server 22.04 LTS (64-bit).
 
-### **Network Settings**&#x20;
+### **Network Settings**
 
 * Open **port 22** for SSH
 * Open **port 3000** for both TCP and UDP traffic. The commands on this page use it (`--port 3000`).
 
 If you start the node with another `--port`, open that port instead. Without the flag, the node uses **5050**.
 
-### **Set up Non-Root User**&#x20;
+### **Set up Non-Root User**
 
 If there is already a non-root user available, you can skip this step.
 
@@ -74,9 +72,9 @@ Now close the root SSH connection to the machine and log in as your newly create
 
 ## Install required tools
 
-You are still logged in as the new user via SSH.&#x20;
+You are still logged in as the new user via SSH.
 
-Now we are going to install **Go** and **Opera**.&#x20;
+Now we are going to install **Go** and **Opera**.
 
 First, install the required build tools:
 
@@ -199,20 +197,12 @@ in the log. If the node stops before that, start it again with both flags: it re
 the beginning, or logs `Genesis is already written` if the replay had already finished.
 After either line, leave both flags off.
 
-
-
 **Testnet:**
 
-Current testnet installs must restore the latest chaindata snapshot instead of replaying from a genesis file. Follow [Troubleshooting](troubleshooting.md) and use:
-
-```text
-https://vinu-blockchain-genesis.s3.amazonaws.com/chaindata-snapshots/testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz
-```
-
-SHA256: `56fb6ed4ca88f4fe202444180036b1a5920560d1879110716d6ae74befa2409d` (tip epoch 6,375 / block 1,585,766)
+Current testnet installs must restore the latest chaindata snapshot instead of replaying from a genesis file. The testnet upgrade guide has its [address and checksum](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) and the [restore steps](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash). On a new machine, from `VinuChain/` create the datadir with a full path — `mkdir -p "$PWD/build/datadir"` — and follow the restore steps from the download step, passing that full path wherever they write `<datadir>`. The steps `cd` into `<datadir>` and then read `<datadir>/SNAPSHOT_INFO.txt`, so a relative path such as `build/datadir` fails once you are inside it; use the full path. Return to `VinuChain/` before the start command below, which runs `cd build/` with `--datadir ./datadir` — the same `build/datadir`.
 
 {% hint style="warning" %}
-**Do not bootstrap current testnet from genesis files or pre-v2.0.47 snapshots.** Nodes that missed a seal-time upgrade compute a different epoch-state hash and reject current-tip events with `err="wrong event epoch hash"`. The v2.0.47 snapshot above includes all sealed upgrades through `SfcV2Patch10`; older testnet snapshots and genesis files remain archival only.
+**Do not bootstrap current testnet from genesis files or pre-v2.0.47 snapshots.** Nodes that missed a seal-time upgrade compute a different epoch-state hash and reject current-tip events with `err="wrong event epoch hash"`.
 {% endhint %}
 
 ### Start Opera Read-Only Node
@@ -241,9 +231,7 @@ First, start the **Opera read-only node** to interact with it and to create a va
     > opera.log &
 ```
 
-There are different ways to Run your read-only node.
-
-Note that **http** and **ws** must **not** be enabled on a server that stores wallet account.
+**http** and **ws** must **not** be enabled on a server that stores wallet account.
 
 Starting up your node will look something like this:
 
