@@ -240,12 +240,12 @@ It clears on its own, then your validator resumes emitting.
 Confirm you are live:
 
 ```bash
-grep "New event emitted" <your log> | tail -3      # should show by=<your validator id>
+grep "New event emitted" /path/to/your/validator.log | tail -3      # check your validator ID
 ```
 
-Opera writes that line before it sends the event out, so also check that the network received
-it: look up your newest event on the public RPC, as in step 6 of
-[Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety).
+Opera writes that line before it sends the event out. Look up your newest event on the public
+RPC as in step 6 of [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety).
+Replace `node.log` in the commands with the path to your validator log.
 
 Your validator ID, stake and delegations are unchanged throughout — you are resuming an
 existing validator, not creating a new one.

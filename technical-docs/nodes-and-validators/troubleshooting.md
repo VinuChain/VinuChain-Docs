@@ -104,7 +104,7 @@ If one host runs more than one opera process, treat each one as an **independent
 
 **Never use `pkill opera` on such a host**, or a service that does the same. It stops every validator at once. If together they hold a third or more of the active stake, the network stops producing blocks.
 
-Restart them one at a time:
+Restart them one at a time. **Before each stop, including the first**, check the current epoch's weights. Exclude the validator you plan to stop and any whose participation you can't confirm. Continue only if the remaining validators are emitting and hold **more than two thirds** of the total active stake. Otherwise, stop the rollout.
 
 1. `ps -eo pid,cmd | grep '[o]pera'` → note each PID and its full command line.
 2. Save the command line and working directory of the one you are restarting: `cat /proc/$PID/cmdline > "$HOME/node-$PID.cmdline.bin"` and `readlink /proc/$PID/cwd`. Keep one file per PID, and check that it isn't empty before you stop the process. Copying a 130-character public key by hand is error-prone.
@@ -113,9 +113,9 @@ Restart them one at a time:
 5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`.
 6. Before you touch the next one, confirm all of this. If any check fails or you can't complete it, stop the rollout.
    * This node's peer count is back to normal, blocks are advancing, and a recent block has the same hash as on the public RPC.
-   * `grep "New event emitted" node.log | grep "by=<this validator's ID> " | tail -3` shows lines from after the relaunch. Keep the trailing space, so that `by=1` does not also match `by=12`. Validators that share a working directory append to the same `node.log`.
+   * `grep "New event emitted" node.log | grep "by=<this validator's ID> " | tail -3` shows new lines after the relaunch. Check that the latest is less than two minutes old. Keep the trailing space, so that `by=1` does not also match `by=12`. Validators that share a working directory append to the same `node.log`.
    * `grep "Self-event connection failed" node.log | tail -3` shows no lines from after the relaunch.
-   * The network has received the newest event. The log line alone doesn't prove that, because opera writes it before it sends the event out. Look the event up on a node you don't run:
+   * An independent node has received the newest event. The log line alone doesn't prove that, because opera writes it before it sends the event out. Look the event up on a node you don't run:
 
      ```bash
      RPC=https://rpc.vinuchain.org   # testnet: https://testnet-rpc.vinuchain.org
@@ -124,7 +124,7 @@ Restart them one at a time:
        -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"dag_getEvent\",\"params\":[\"$EVENT\"]}"
      ```
 
-     The reply must contain the event, with your validator ID in hex as `creator`. If it says `event not found`, wait a few seconds and look up the same event again.
+     The reply must contain the event, with your validator ID in hex as `creator`. If it says `event not found`, wait a few seconds and retry that ID. If the epoch has changed or the event is now two minutes old, repeat the check with a fresh event from the current epoch. Stop if you can't confirm one.
 
    A freshly restarted validator logs `Emitting is paused` and stays silent for a few minutes, while the other validators keep the tip advancing. If you restart the next one during that pause, two are down at once.
 
