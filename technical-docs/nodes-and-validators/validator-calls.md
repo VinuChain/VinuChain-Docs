@@ -37,7 +37,7 @@ sfcc.createValidator("0xc004...", {from:"0xAddress", value: web3.toWei("amount",
 
 ### Reactivate validator (mainnet and testnet, self-service)
 
-`reactivateValidator(uint256)` is available on **both** mainnet (chain 207) and testnet (chain 206) — the deployed SFC bytecode is identical on both chains and `version()` reports `"305"` on both. It is a validator **self-service** call: the validator's own immutable `auth` address can call it, and the SFC owner can also call it as a lost-key fallback.
+`reactivateValidator(uint256)` works the same on mainnet and testnet: both run the same SFC bytecode, and `version()` reports `"305"`. It is a validator **self-service** call: the validator's own immutable `auth` address can call it, and the SFC owner can also call it as a lost-key fallback.
 
 ```
 sfcc.reactivateValidator(<VID>, { from: "<YOUR_VALIDATOR_AUTH_ADDRESS>" })
@@ -45,7 +45,6 @@ sfcc.reactivateValidator(<VID>, { from: "<YOUR_VALIDATOR_AUTH_ADDRESS>" })
 
 #### **Checks**
 
-* Available on both mainnet (chain 207) and testnet (chain 206) — the deployed SFC bytecode is identical on both chains.
 * The transaction sender must be the validator's own `auth` address (self-service), or `sfcc.owner()` as a lost-key fallback. Any other sender reverts with `"not authorized to reactivate"`.
 * The validator must already exist and be deactivated. On the self-service (`auth` key) path the status must be offline-only (`status == 8`); any other status reverts with `"self-reactivation allowed only from offline status"`.
 * The validator must not be slashed / double-sign marked — `"cheaters cannot be reactivated"`.

@@ -373,7 +373,7 @@ deliberately excludes identity files.
 - Fresh mainnet node starts are open again. ELEMONT sealed on 2026-08-30 and
   both supported bootstraps are published: the post-seal-5 chaindata snapshot
   and the regenerated post-ELEMONT genesis — see
-  [Read-only / API node](../nodes-and-validators/api-node.md). Replaying the
+  [Bootstrap the Chain Data](../nodes-and-validators/read-only-node.md#bootstrap-the-chain-data). Replaying the
   **original** 2024 mainnet genesis under `v2.0.49-elemont` remains prohibited;
   it seals the ELEMONT flags at different blocks and diverges.
 - Leave the new process running between seals. In particular, **do not restart

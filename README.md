@@ -28,7 +28,7 @@ description: Determinably Feeless, Lightning Fast, L1 EVM Network.
 
 ### DApps
 
-* [VinuSwap](https://vinuswap.org/)
+* [VinuSwap](https://vinuchain.vinuswap.org/)
 * [VinuFinance](https://vinuchain.vinuswap.org/lend)
 
 ### Socials
@@ -42,7 +42,7 @@ Follow us!
 * [Medium (Blog)](https://medium.com/vinuchain)
 * [Instagram](https://instagram.com/vinuchaindao)
 * [Github](https://github.com/vinuchain)
-* [Linktree](https://bio.link/vinuchain)
+* [All links](https://bio.link/vinuchain)
 
 ### Contact Us
 

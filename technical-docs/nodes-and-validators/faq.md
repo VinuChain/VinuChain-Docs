@@ -18,37 +18,25 @@ See [Node Specifications](read-only-node.md#node-specifications). An API node in
 
 ## Data pruning
 
-To save machine's storage, you may use pruning.
-
-*   Manual pruning:&#x20;
-
-    Stop the node, then issue the following command:\
-    `./opera snapshot prune-state --datadir <datadir>`
-*   Automatic pruning:
-
-    The node prunes old state as it runs, unless it uses `--gcmode archive`. No mode removes state written before the node last started; use manual pruning for that.
-
-    * Full gcmode: This can be enabled by  `--gcmode full`, which prunes old VM tries. It will need more RAM. Often, --cache 15000 (or more RAM) is required to ensure normal operation in this mode.
-    * Light gcmode: the light gcmode version (adopted from geth) is less aggressive. It is the default, the same as `--gcmode light`. It requires less RAM usage than full gcmode.
-    * Archive gcmode: `--gcmode archive` turns pruning off and keeps the state of every block. Use it for API and tracing nodes.
+See [Pruning node state](troubleshooting.md#id-2.-pruning-node-state). Archive mode (`--gcmode archive`) turns pruning off and keeps the state of every block. Use it for API and tracing nodes.
 
 ## Cache size
 
-One can specify the cache size by --cache \<size in MB>.&#x20;
+One can specify the cache size by --cache \<size in MB>.
 
-The default value of cache size is 3600 MB.&#x20;
+The default value of cache size is 3600 MB.
 
 Nodes tend to sync faster with a larger cache size.
 
 ## Transaction ordering
 
-Transactions in blocks aren't necessarily sorted by gas price. Even though transactions in each event and in the txpool are sorted by gas price, events are sorted by their topological ordering in the DAG.&#x20;
+Transactions in blocks aren't necessarily sorted by gas price. Even though transactions in each event and in the txpool are sorted by gas price, events are sorted by their topological ordering in the DAG.
 
 A new block includes transactions from multiple confirmed events in that topological order, which is used by Lachesis - a DAG aBFT consensus algorithm.
 
 ## Penalty for unspent gas
 
-It is recommended that you make sure to submit transactions with a reasonable gas limit amount.&#x20;
+It is recommended that you make sure to submit transactions with a reasonable gas limit amount.
 
 This is because transactions with excessive gas limits will have less chance to be included, due to a gas limit for each block, and the originating power of validators.\
 \
