@@ -243,6 +243,10 @@ Confirm you are live:
 grep "New event emitted" <your log> | tail -3      # should show by=<your validator id>
 ```
 
+Opera writes that line before it sends the event out, so also check that the network received
+it: look up your newest event on the public RPC, as in step 6 of
+[Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety).
+
 Your validator ID, stake and delegations are unchanged throughout — you are resuming an
 existing validator, not creating a new one.
 

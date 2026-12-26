@@ -271,7 +271,7 @@ nohup ./opera --port 3000 --nat extip:YOUR_PUBLIC_IPV4 \
     --bootnodes "enode://678f242c2d60ed433c23bba0f9ea00982ea9bc5eb1d7f91337c23ccec5f41c9634705fa79994ba8f62ee893574451631a10f694cfa684f75524de79a7e50f890@54.244.138.80:3000,enode://e0d777bf4ef6318a748ffbd2c58d3b664f5132a02d711567a6df378504c49edbc3145b8f0105ea100988bd1bb57ac574a783d255b2b57abd65a5f0ae13954e77@35.161.54.139:3000,enode://0281626c7d7fc8696300688cbb19f3781aabd981d74cd16f3f5cd7885a32da4d1d9d64afbb2416b93654935a3088afbe1a4a05d823ff2146e5d1d0c2cbdeca46@188.165.195.122:3000" \
     --validator.id ID \
     --validator.pubkey VALIDATOR_PUBKEY \
-    --validator.password PATH_TO_PASSWORDFILE > validator.log &
+    --validator.password PATH_TO_PASSWORDFILE > validator.log 2>&1 &
 ```
 
 **Testnet:**
@@ -282,7 +282,7 @@ nohup ./opera --port 3000 --nat extip:YOUR_PUBLIC_IPV4 \
     --bootnodes "enode://e2a95c1b8d85b018b8e88133bec342801b42e19b59a52e030462d04a5549f02fc57215b4ca97771ec6b3a0d30a78603fdccd2b5091c44f6ac439d6c8be8bc539@44.239.129.39:3000,enode://7a45d086b9c82bd3677a76d36e003b9490066d56b612f33d05cb4d242212acd4e5cab4abbcb15a0df9aa499e41b4b4e868d82ba1c509c1990c9217dfe4607775@44.239.129.39:3001,enode://d8e37eeba79b2c52dcba6e396ff907f27a6a8f7db34528cb8636bc3271291657a01c5649bff53429cea8a23b03fac13a178813c34c6d17d14f7b810a988393b5@44.239.129.39:3002,enode://3f15b5ac22dea3e37a90cd9378cf0cd4ed9ea122851846c8108fcc7d2c7e709ea4a089cf3da93c0d3d3053250417cf0ea9ad9eff0aa77ff07d76b6cf267a2937@44.239.129.39:3003" \
     --validator.id ID \
     --validator.pubkey VALIDATOR_PUBKEY \
-    --validator.password PATH_TO_PASSWORDFILE > validator.log &
+    --validator.password PATH_TO_PASSWORDFILE > validator.log 2>&1 &
 ```
 
 * You must replace `YOUR_PUBLIC_IPV4` & `ID` & `VALIDATOR_PUBKEY` & `PATH_TO_PASSWORDFILE` variables with your own values.

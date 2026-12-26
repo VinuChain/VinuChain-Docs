@@ -42,7 +42,7 @@ You can turn the **http** and **ws** options on and off, and use your own ports 
     --ws.origins=https://your_app_domain \
     --ws.rpcprefix "/" \
     --bootnodes "BOOTNODES" \
-    --verbosity=3 > ./opera_read_node.log &
+    --verbosity=3 > ./opera_read_node.log 2>&1 &
 ```
 
 * Replace `YOUR_PUBLIC_IPV4`, `your_hostname` (the public name your proxy serves) and `your_app_domain` (the site allowed to call the API from a browser) with your own values.

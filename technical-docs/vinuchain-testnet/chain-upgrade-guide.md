@@ -231,7 +231,7 @@ nohup ./opera \
   --validator.id YOUR_VALIDATOR_ID \
   --validator.pubkey 0xYOUR_PUBKEY \
   --validator.password /absolute/path/to/password.txt \
-  > validator.log &
+  > validator.log 2>&1 &
 ```
 
 The `--bootnodes` value above lists all four live testnet validators at `44.239.129.39` (ports 3000–3003). Use them as-is — they are the same enodes hardcoded into the binary's testnet defaults and will give a new or restarted node a working entrypoint into the peer mesh.
