@@ -111,7 +111,7 @@ Restart them one at a time:
 3. `kill -INT $PID`, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
 4. Wait at least 20 seconds, until the process has exited and the other validators are producing blocks.
 5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`.
-6. Check its peer count and that its tip matches the network before you touch the next one.
+6. Before you touch the next one, confirm this validator is **emitting again**: `grep "New event emitted" node.log | grep "by=<this validator's ID> " | tail -3` must show lines with a time after the relaunch (keep the trailing space in the `by=` filter so, say, `by=1` does not also match `by=12`; validators that share a working directory append to the same `node.log`). Peer count and a matching tip are not enough. A freshly restarted validator stays silent for a few minutes (it logs `Emitting is paused`) before it resumes emitting, while the tip keeps advancing because the other validators keep sealing. If you restart the next one during that pause, two are down at once.
 
 On a host with a single opera process, stop it with SIGINT or SIGTERM too, never SIGKILL.
 
@@ -434,7 +434,7 @@ The `--bootnodes` value is the **same complete four-enode string** shown in step
 
 #### Verify the revival
 
-- **Emitting again:** `validator.log` shows your node producing/confirming events and the chain head advancing.
+- **Emitting again:** `validator.log` shows new `New event emitted` lines with `by=<VID>` (your node's own events), and the chain head advancing.
 - **Still active on-chain:** `sfcc.getValidator(<VID>)` still returns `status == 0`, and at the next epoch seal `sfcc.getEpochValidatorIDs(sfcc.currentEpoch())` includes your `<VID>` — confirming you are back in the active set.
 - **Stake intact:** `sfcc.getSelfStake(<VID>)` is unchanged.
 {% endstep %}
