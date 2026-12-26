@@ -104,14 +104,33 @@ If one host runs more than one opera process, treat each one as an **independent
 
 **Never use `pkill opera` on such a host**, or a service that does the same. It stops every validator at once. If together they hold a third or more of the active stake, the network stops producing blocks.
 
-Restart them one at a time:
+Restart them one at a time. **Before each stop, including the first**, check the current epoch's voting weights in the Opera console with the [SFC loaded](become-a-validator.md#initialize-sfc).
+
+* Set `var E = sfcc.currentEpoch()` and list the active validator IDs with `sfcc.getEpochValidatorIDs(E)`.
+* Read each ID's weight with `sfcc.getEpochReceivedStake(E, id)`. The `receivedStake` field from `getValidator` can change before those changes count toward consensus.
+* Add the weights of the validators you can confirm are emitting, excluding the one you plan to stop. Continue only if that sum is **more than two thirds** of the weight of **all** active validators. If the epoch changes, repeat the check.
 
 1. `ps -eo pid,cmd | grep '[o]pera'` → note each PID and its full command line.
-2. Save the command line and working directory of the one you are restarting: `cat /proc/$PID/cmdline > "$HOME/node-$PID.cmdline.bin"` and `readlink /proc/$PID/cwd`. Keep one file per PID. Copying a 130-character public key by hand is error-prone.
+2. Save the command line and working directory of the one you are restarting: `cat /proc/$PID/cmdline > "$HOME/node-$PID.cmdline.bin"` and `readlink /proc/$PID/cwd`. Keep one file per PID, and check that it isn't empty before you stop the process. Copying a 130-character public key by hand is error-prone.
 3. `kill -INT $PID`, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
 4. Wait at least 20 seconds, until the process has exited and the other validators are producing blocks.
 5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`.
-6. Before you touch the next one, confirm this validator is **emitting again**: `grep "New event emitted" node.log | grep "by=<this validator's ID> " | tail -3` must show lines with a time after the relaunch (keep the trailing space in the `by=` filter so, say, `by=1` does not also match `by=12`; validators that share a working directory append to the same `node.log`). Peer count and a matching tip are not enough. A freshly restarted validator stays silent for a few minutes (it logs `Emitting is paused`) before it resumes emitting, while the tip keeps advancing because the other validators keep sealing. If you restart the next one during that pause, two are down at once.
+6. Before you touch the next one, confirm all of this. If any check fails or you can't complete it, stop the rollout.
+   * This node's peer count is back to normal, blocks are advancing, and a recent block has the same hash as on the public RPC.
+   * `grep "New event emitted" node.log | grep "by=<this validator's ID> " | tail -3` shows new lines after the relaunch. Compare the newest line's timestamp with the current time. It must be less than two minutes old. Ignore `age=`, which is measured when the line is written. Keep the trailing space, so that `by=1` does not also match `by=12`. Validators that share a working directory append to the same `node.log`.
+   * `grep "Self-event connection failed" node.log | tail -3` shows no lines from after the relaunch.
+   * An independent node has received the newest event. The log line alone doesn't prove that, because opera writes it before it sends the event out. Look the event up on a node you don't run:
+
+     ```bash
+     RPC=https://rpc.vinuchain.org   # testnet: https://testnet-rpc.vinuchain.org
+     EVENT=$(grep "New event emitted" node.log | grep "by=<this validator's ID> " | tail -1 | grep -o ' id=[^ ]*' | cut -d= -f2)
+     curl -s "$RPC" -H 'content-type: application/json' \
+       -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"dag_getEvent\",\"params\":[\"$EVENT\"]}"
+     ```
+
+     The reply must contain the event, with your validator ID in hex as `creator`. If it says `event not found`, wait a few seconds and retry that ID. If the epoch has changed or the event is now two minutes old, repeat the check with a fresh event from the current epoch. Stop if you can't confirm one.
+
+   A freshly restarted validator logs `Emitting is paused` and stays silent for a few minutes, while the other validators keep the tip advancing. If you restart the next one during that pause, two are down at once.
 
 On a host with a single opera process, stop it with SIGINT or SIGTERM too, never SIGKILL.
 
@@ -381,7 +400,7 @@ nohup ./opera \
   --bootnodes "enode://e2a95c1b8d85b018b8e88133bec342801b42e19b59a52e030462d04a5549f02fc57215b4ca97771ec6b3a0d30a78603fdccd2b5091c44f6ac439d6c8be8bc539@44.239.129.39:3000,enode://7a45d086b9c82bd3677a76d36e003b9490066d56b612f33d05cb4d242212acd4e5cab4abbcb15a0df9aa499e41b4b4e868d82ba1c509c1990c9217dfe4607775@44.239.129.39:3001,enode://d8e37eeba79b2c52dcba6e396ff907f27a6a8f7db34528cb8636bc3271291657a01c5649bff53429cea8a23b03fac13a178813c34c6d17d14f7b810a988393b5@44.239.129.39:3002,enode://3f15b5ac22dea3e37a90cd9378cf0cd4ed9ea122851846c8108fcc7d2c7e709ea4a089cf3da93c0d3d3053250417cf0ea9ad9eff0aa77ff07d76b6cf267a2937@44.239.129.39:3003" \
   --nat extip:<your_public_ipv4> \
   --datadir <datadir> \
-  > sync.log &
+  > sync.log 2>&1 &
 echo $! > opera.pid    # record THIS read node's PID for a targeted stop in step 4
 ```
 
@@ -424,7 +443,7 @@ nohup ./opera \
   --validator.id <YOUR_VALIDATOR_ID> \
   --validator.pubkey 0xYOUR_PUBKEY \
   --validator.password /absolute/path/to/password.txt \
-  > validator.log &
+  > validator.log 2>&1 &
 ```
 
 The `--bootnodes` value is the **same complete four-enode string** shown in step 3 — copy it verbatim; truncated enodes will fail to peer. Your validator ID and stake are unchanged — you are **resuming the existing validator**, not creating a new one.
@@ -434,7 +453,7 @@ The `--bootnodes` value is the **same complete four-enode string** shown in step
 
 #### Verify the revival
 
-- **Emitting again:** `validator.log` shows new `New event emitted` lines with `by=<VID>` (your node's own events), and the chain head advancing.
+- **Emitting again:** `validator.log` shows new `New event emitted` lines with `by=<VID>` and no new `Self-event connection failed` lines, and the public RPC returns your newest event (look it up as in step 6 of [§3.0](#id-3.0-multi-opera-safety), with `validator.log` instead of `node.log`). A recent block hash matches the public RPC.
 - **Still active on-chain:** `sfcc.getValidator(<VID>)` still returns `status == 0`, and at the next epoch seal `sfcc.getEpochValidatorIDs(sfcc.currentEpoch())` includes your `<VID>` — confirming you are back in the active set.
 - **Stake intact:** `sfcc.getSelfStake(<VID>)` is unchanged.
 {% endstep %}
