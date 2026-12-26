@@ -29,10 +29,10 @@ addresses are listed under "Legacy contracts" below for provenance only.
 | Owned Resolver | `0xF45Ee4Be3C1f93B6daD46d3d4A5264151C084794` |
 | Static Metadata Service | `0xAE8B12256B7AFEdc250914501867cbaC0a5A9eeB` |
 | Name Wrapper | `0x7e82c20DB1E128F73D0370Ea05CA98d0CCDB5E26` |
-| VinuUsdOracle | `0xde7931dCA452Be9647e4AF13C92edCFac1f26d52` |
-| Exponential Premium Price Oracle | `0xf165a2a7858C6E215e56B27a3Bf4565Bcf16e226` |
-| VNS Registrar Controller (pausable) | `0x67f98dD44B88bE9fAB06e3b94C77EB2444E81695` |
-| VNS Bulk Renewal | `0xAF71860B1f2a7702b25A1d9E6C1E2cE4008aFf5C` |
+| VinuUsdOracle | `0x9cBc3aFC0a2429b55355bb0902D8b51348f715B5` |
+| Exponential Premium Price Oracle | `0x5fbF391bA9Cb5E856137a1A287CCFF4828FfB921` |
+| VNS Registrar Controller (pausable) | `0x3Ab5bfC6486395Ee144b8014da6590DF5b760aC6` |
+| VNS Bulk Renewal | `0xD67cB7047542E0EC3ea8c33463E13894e7e82670` |
 | VNS Public Resolver | `0x4A48039E378d7a29A27BC737d9D6E303D46A6620` |
 | Gateway Provider | `0xbd3D532604cDC469aF0C69e7D8fbC11420eB7BaC` |
 | Universal Resolver | `0x79165046bac745Aad2649b2278EEb1389AA577AA` |
@@ -57,6 +57,10 @@ live VC/USD rate.
 | Previous VNS Registrar Controller | `0xe793903D6C81ED9E907f3B8EaD820deBEDf63C21` |
 | Previous VNS Bulk Renewal | `0x810e4C552Db16c83009a03F135A646BeBeEcc20b` |
 | Retired VNS Registrar Controller (replaced 2026-05-21 by the pausable controller; pending commits there must be re-committed on the new address) | `0x313b4C7CDe49a74983205c938f904b4a488bDb14` |
+| Retired VinuUsdOracle (replaced FILL-DATE) | `0xde7931dCA452Be9647e4AF13C92edCFac1f26d52` |
+| Retired Exponential Premium Price Oracle (replaced FILL-DATE) | `0xf165a2a7858C6E215e56B27a3Bf4565Bcf16e226` |
+| Retired VNS Registrar Controller (replaced FILL-DATE; pending commits there must be re-committed on the new address) | `0x67f98dD44B88bE9fAB06e3b94C77EB2444E81695` |
+| Retired VNS Bulk Renewal (replaced FILL-DATE) | `0xAF71860B1f2a7702b25A1d9E6C1E2cE4008aFf5C` |
 
 Network details:
 
@@ -118,7 +122,7 @@ Expected resolution:
 VNS pricing on testnet is a three-layer stack that converts a USD-denominated
 rent curve into the VC amount enforced at registration and renewal time.
 
-1. `VinuUsdOracle` at `0xde7931dCA452Be9647e4AF13C92edCFac1f26d52` is an
+1. `VinuUsdOracle` at `0x9cBc3aFC0a2429b55355bb0902D8b51348f715B5` is an
    owner-updated VC/USD feed. It stores the answer with 8 decimals and
    enforces a configured staleness window, absolute answer bounds, and a
    per-update relative-change cap. If any of those guards fail the feed
@@ -126,21 +130,21 @@ rent curve into the VC amount enforced at registration and renewal time.
    fail until a fresh answer is accepted. `commit(bytes32)` only stores the
    commitment and does not read pricing.
 2. Exponential Premium Price Oracle at
-   `0xf165a2a7858C6E215e56B27a3Bf4565Bcf16e226` holds the owner-governed USD
+   `0x5fbF391bA9Cb5E856137a1A287CCFF4828FfB921` holds the owner-governed USD
    rent curve for 1-, 2-, 3-, 4-, and 5+ character names and converts that
    curve into VC at quote time using the live `VinuUsdOracle` answer.
-3. VNS Registrar Controller at `0x67f98dD44B88bE9fAB06e3b94C77EB2444E81695`
+3. VNS Registrar Controller at `0x3Ab5bfC6486395Ee144b8014da6590DF5b760aC6`
    stores commitments in `commit(bytes32)`, computes pricing inside
    `register` and `renew`, and rejects underpayment against the current
    `rentPrice(...)`. The controller has owner-gated `pause()`/`unpause()`;
    while paused, `commit`/`register`/`renew` revert with `EnforcedPause`.
 
-Active oracle parameters (from the 2026-05-18 testnet redeploy):
+Active oracle parameters (from the FILL-DATE testnet redeploy):
 
 | Parameter | Value |
 | --- | --- |
 | Decimals | `8` |
-| Max age | `86400` seconds (24 hours) |
+| Max age | `43200` seconds (12 hours) |
 | Min accepted answer | `1000` (1e-5 USD per VC) |
 | Max accepted answer | `1000000` (1e-2 USD per VC) |
 | Max per-update change | `2000` basis points (20%) |
@@ -171,9 +175,10 @@ VNS administration is split across per-role owner keys (role split executed
 
 * **VNS namespace admin** — `0x9214C638e240eda8D47AAc4A01C57b08C10fcdCd` —
   owns `Root`, Base Registrar, Name Wrapper, Owned Resolver, Gateway
-  Provider, the VNS Registrar Controller, and the reverse registrars.
+  Provider, the Exponential Premium Price Oracle, the VNS Registrar
+  Controller, and the reverse registrars.
 * **VNS oracle updater** — `0xD77b037c1F6F8Eb0D21629C97F6E330a7816557e` —
-  owns `VinuUsdOracle` and the Exponential Premium Price Oracle. The
+  owns `VinuUsdOracle`. The
   scheduled oracle-update workflow uses this key, so the hourly cron never
   touches namespace or chain-governance surfaces.
 * Chain governance (NodeDriverAuth, QuotaContract V2) remains with a
@@ -187,7 +192,7 @@ Operationally this means:
   answer inside the configured bounds and max-change cap — but cannot touch
   the namespace or registrar surfaces.
 * If the oracle key is lost the feed will freeze. Registrations and renewals
-  will keep clearing at the last accepted price for up to 24 hours and then
+  will keep clearing at the last accepted price for up to 12 hours and then
   start reverting in `latestAnswer()` once the staleness window elapses.
 * `Root` ownership lets the holder reassign top-level VNS subnodes such as
   `.vinu` and `addr.reverse`. Loss or compromise of the namespace-admin key
@@ -312,7 +317,7 @@ cd ~/vinuchain-lists
 read -rs VNS_ORACLE_PRIVATE_KEY && export VNS_ORACLE_PRIVATE_KEY
 
 # 2. Dry-run to confirm reachability and acceptable deviation
-VNS_USD_ORACLE_ADDRESS='0xde7931dCA452Be9647e4AF13C92edCFac1f26d52' \
+VNS_USD_ORACLE_ADDRESS='0x9cBc3aFC0a2429b55355bb0902D8b51348f715B5' \
 VNS_ORACLE_CHAIN_ID='206' \
 VNS_PRICE_CHAIN_ID='207' \
 VNS_ORACLE_REQUIRE_POOL_GUARD='1' \
@@ -322,7 +327,7 @@ VNS_ORACLE_MAX_DEVIATION_BPS='750' \
 npm run vns:oracle:dry-run
 
 # 3. Broadcast (same env vars + the script's send flag)
-VNS_USD_ORACLE_ADDRESS='0xde7931dCA452Be9647e4AF13C92edCFac1f26d52' \
+VNS_USD_ORACLE_ADDRESS='0x9cBc3aFC0a2429b55355bb0902D8b51348f715B5' \
 VNS_ORACLE_CHAIN_ID='206' \
 VNS_PRICE_CHAIN_ID='207' \
 VNS_ORACLE_REQUIRE_POOL_GUARD='1' \
@@ -334,7 +339,7 @@ npm run vns:oracle:update
 # 4. Verify post-refresh: latestAnswer should not revert
 curl -sS https://testnet-rpc.vinuchain.org -X POST -H 'Content-Type: application/json' \
   --data '{"jsonrpc":"2.0","method":"eth_call",
-           "params":[{"to":"0xde7931dCA452Be9647e4AF13C92edCFac1f26d52","data":"0x50d25bcd"},
+           "params":[{"to":"0x9cBc3aFC0a2429b55355bb0902D8b51348f715B5","data":"0x50d25bcd"},
                      "latest"],"id":1}'
 # expected: result is non-revert; decoded uint = vcUsd * 1e8
 
