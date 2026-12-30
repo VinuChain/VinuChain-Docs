@@ -241,8 +241,8 @@ Keep every other flag exactly as it was — same datadir, same ports.
 All four must hold before you go further.
 
 ```bash
-# 1. no divergence errors
-grep -c "wrong event epoch hash" <your log>          # expect: 0
+# 1. no divergence errors since the start in step 7 (ignore older lines in the same log)
+grep "wrong event epoch hash" <your log> | tail -3   # expect: no line from after that start
 
 # 2. your epoch matches the network
 <OPERA> attach --exec 'vc.currentEpoch()' <YOUR_IPC>
