@@ -660,7 +660,8 @@ For a validator, restore its own backed-up keystore and `nodekey` only to the
 recorded paths and permissions; never copy identity files from a snapshot.
 Also copy `go-opera/emitter/` from the quarantined datadir. It keeps the validator
 from signing over its earlier events. If it is lost, keep validation disabled
-until the network is in a later epoch than the last event that the validator signed.
+until the network is in a later epoch than the last event that the validator signed
+([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 Keep validation disabled until version `v2.0.49-elemont`, chain ID `207`,
 advancing height, and a same-height canonical hash all verify and the
 coordinator authorizes emission.

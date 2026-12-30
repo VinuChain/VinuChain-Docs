@@ -142,7 +142,13 @@ Check the server log for the cause and fix it. Then run the node in read mode un
 
 1. Set up a read node on the new server and let it sync to the latest block.
 2. Stop the old node, and check that its process has exited.
-3. Copy `<datadir>/go-opera/emitter/` from the old server. It records the last event that your validator signed, and it keeps the new node from signing over it. If you can't copy it, write down the epoch of the last `New event emitted` line in the old log (`id=<epoch>:...`), or the current epoch when the old node stopped.
+3. Copy `<datadir>/go-opera/emitter/` from the old server. It records the last event that your validator signed, and it keeps the new node from signing over it. If you can't copy it, write down the last epoch that your validator signed in. Do this only after the process has exited, because it can sign until then:
+
+   ```bash
+   grep "New event emitted" <old opera log> | grep "by=<your validator ID> " | tail -1
+   ```
+
+   The epoch is the first number of the event ID: `7888` in `id=7888:29:...`. If you find no such line, or are not sure that the log is complete, write down the network's current epoch instead (`eth_currentEpoch` on the public RPC, in hex).
 4. Keep the read node on the new server running and synced, and wait at least 40 minutes after the old node stopped. Without the copied files, also wait until the network is in a later epoch than the one you wrote down.
 5. Stop the read node. If you could copy the files, put them into the same place in its datadir, readable and writable by the user that runs opera.
 6. Start validator mode on the new server.
@@ -195,7 +201,7 @@ If your node is in dirty state (it may happen occasionally), do a fresh resync a
 * Back up the validator identity files (`<datadir>/keystore/`, `<datadir>/go-opera/nodekey`) and `<datadir>/go-opera/emitter/`, which protects a validator from a doublesign, then move the broken datadir aside (the legacy default is `~/.opera`)
 * Rebuild the current binary: `cd VinuChain && git fetch --tags && git checkout v2.0.49-elemont && make opera` (requires Go 1.25.13+). On a new machine, run `git clone https://github.com/VinuChain/VinuChain.git` first.
 * Bootstrap the datadir again — see [Read-Only Node → Bootstrap the Chain Data](read-only-node.md). A fresh datadir cannot be replayed from an old genesis file on either network, and starting opera on an empty datadir with no bootstrap fails with `Failed to make engine: missing --genesis flag for an empty datadir`.
-* Put the backed-up files back in the same places in the new datadir, replacing any `go-opera/emitter/` that came with a snapshot. If your `go-opera/emitter/` is lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed.
+* Put the backed-up files back in the same places in the new datadir, replacing any `go-opera/emitter/` that came with a snapshot. If your `go-opera/emitter/` is lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3).
 * Run your node again in read mode
 
 ### **4.2 Slow syncing** <a href="#id-4.2-slow-syncing" id="id-4.2-slow-syncing"></a>
@@ -388,7 +394,7 @@ Anything `>= v2.0.8-elemont` clears the drift-cap lockout; `v2.0.49-elemont` is 
 - **Long-dead, corrupted, or stale across a fork seal** → a stale datadir replays historical forks under the wrong rules and halts with `WARN Incoming event rejected ... err="wrong event epoch hash"`. Restore from the latest chaindata snapshot per [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash). For any validator dead more than a few hours this is the reliable path.
 
 {% hint style="warning" %}
-**Preserve your identity files.** Back up `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` before deleting any chaindata. On a validator, also back up and keep `<datadir>/go-opera/emitter/`: it records the last event that your validator signed, and without it the restored validator can doublesign. If these files are lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed. The published snapshots deliberately exclude `nodekey`, `keystore/`, `static-nodes.json`, and `trusted-nodes.json`, so extracting one over your datadir keeps your validator identity intact. **Do not resync from any published testnet genesis** — every one predates the sealed `SfcV2Patch10` activation. Restore the verified post-Patch10 snapshot instead; see the [Chain Upgrade Guide's *Fresh install?* note](../vinuchain-testnet/chain-upgrade-guide.md).
+**Preserve your identity files.** Back up `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` before deleting any chaindata. On a validator, also back up and keep `<datadir>/go-opera/emitter/`: it records the last event that your validator signed, and without it the restored validator can doublesign. If these files are lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3). The published snapshots deliberately exclude `nodekey`, `keystore/`, `static-nodes.json`, and `trusted-nodes.json`, so extracting one over your datadir keeps your validator identity intact. **Do not resync from any published testnet genesis** — every one predates the sealed `SfcV2Patch10` activation. Restore the verified post-Patch10 snapshot instead; see the [Chain Upgrade Guide's *Fresh install?* note](../vinuchain-testnet/chain-upgrade-guide.md).
 {% endhint %}
 {% endstep %}
 
@@ -502,4 +508,4 @@ If `sfcc.isSlashed(<VID>)` is `true` (`DOUBLESIGN_BIT = 128`), the validator **c
 
 (For a cheater, the SFC owner may separately refund a portion of slashed stake via the slashing-refund flow, but the validator ID itself stays dead.)
 
-To avoid this next time, bring a downed node back **before** the offline-penalty threshold trips (see the deadline box at the top of this section), and keep `nodekey` + `keystore/` backed up so a fast snapshot-restore is always available. Copy `go-opera/emitter/` only after the node has stopped, because an older copy does not protect you. If an older copy is all you have, treat the files as lost: don't start in validator mode until the network is in a later epoch than the last event that your validator signed.
+To avoid this next time, bring a downed node back **before** the offline-penalty threshold trips (see the deadline box at the top of this section), and keep `nodekey` + `keystore/` backed up so a fast snapshot-restore is always available. Copy `go-opera/emitter/` only after the node has stopped, because an older copy does not protect you. If an older copy is all you have, treat the files as lost: don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3).
