@@ -68,8 +68,9 @@ The published snapshot is deliberately **identity-free**. It contains chain data
 | `validator.env` / your `--validator.*` flags | |
 | your password file | |
 
-**Back these up off the machine before you begin.** If you lose `keystore/`, your
-validator cannot be recovered by anyone.
+**Step 2 backs these up, after the node has stopped.** Copy `go-opera/emitter/` only then,
+because an earlier copy is out of date. If you lose `keystore/`, your validator cannot be
+recovered by anyone.
 
 ---
 
