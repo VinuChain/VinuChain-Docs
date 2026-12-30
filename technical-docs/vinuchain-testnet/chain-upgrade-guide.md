@@ -153,7 +153,7 @@ docker run --rm --entrypoint opera <NEW_IMAGE> version
 Look for files in the datadir that you did not create:
 
 ```bash
-find <datadir> -maxdepth 2 \( -name errlock -o -name static-nodes.json -o -name trusted-nodes.json \) -ls
+find -H <datadir> -maxdepth 2 \( -name errlock -o -name static-nodes.json -o -name trusted-nodes.json \) -ls
 ```
 
 A node with an `errlock` file does not start. Do not delete the file, and do not stop the node, before you know why it is there. The other two files list peers. Check that you know every entry.

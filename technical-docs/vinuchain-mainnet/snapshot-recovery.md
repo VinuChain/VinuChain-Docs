@@ -80,6 +80,17 @@ Systemd force-kills the node when `TimeoutStopSec` runs out (90 seconds by defau
 sure your unit allows 15 minutes first. Step 1 of "Upgrade day" in the
 [mainnet upgrade guide](chain-upgrade-guide.md) shows how to check and raise it.
 
+Before you stop the node, write down the full path of the binary that it runs. Step 3
+replaces that file:
+
+```bash
+sudo readlink -f /proc/$(pidof -s opera)/exe
+```
+
+If the host runs more than one opera process, use the PID of this node instead of
+`$(pidof -s opera)`. If the node is already stopped, take the path from your launch
+command. For `./opera`, add the directory that the command runs in.
+
 ```bash
 sudo systemctl stop <your-service>       # or: pkill -INT -x opera
 ```
@@ -134,11 +145,12 @@ Copy that directory somewhere off the machine as well.
 
 ## Step 3 — Install `v2.0.50-elemont`
 
-Replace the file that your launch command starts, even if you downloaded the new
-binary before:
+Replace the file from step 1, even if you downloaded the new binary before. Use its
+absolute path: with `./opera`, you could install a second copy somewhere else, and your
+launch command would still start the old one.
 
 ```bash
-OPERA=<path of the opera binary in your launch command>
+OPERA=<absolute path of the opera binary that your node runs>
 curl -fsSLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.50-elemont/opera-v2.0.50-elemont-linux-amd64
 echo "1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da  opera-v2.0.50-elemont-linux-amd64" \
   | sha256sum -c - \
@@ -210,7 +222,7 @@ This is the step that protects you. Start as a plain syncing node — **no
 identity cannot doublesign.
 
 ```bash
-OPERA=<path of the opera binary in your launch command>
+OPERA=<absolute path of the opera binary that your node runs>
 "$OPERA" \
   --port 3000 \
   --nat "extip:<YOUR_PUBLIC_IP>" \

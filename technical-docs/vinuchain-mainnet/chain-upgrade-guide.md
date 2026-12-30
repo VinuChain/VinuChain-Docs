@@ -398,7 +398,7 @@ deliberately excludes identity files.
 Before you stop the node, look for files in its datadir that you did not create:
 
 ```bash
-sudo find "<DATADIR>" -maxdepth 2 \
+sudo find -H "<DATADIR>" -maxdepth 2 \
   \( -name errlock -o -name static-nodes.json -o -name trusted-nodes.json \) -ls
 ```
 
