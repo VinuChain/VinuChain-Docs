@@ -551,17 +551,17 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 **Recovery procedure (testnet) — chaindata snapshot:**
 
 1. Stop opera cleanly (`pkill -TERM opera` or `systemctl stop opera`).
-2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before deleting anything. These are your validator key material — losing them means losing validator identity on-chain.
-3. Delete the stale chaindata in place (keeping keystore + nodekey):
+2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before deleting anything. These are your validator key material — losing them means losing validator identity on-chain. On a validator, also copy `<datadir>/go-opera/emitter/`, after opera has stopped. It records the last event that your validator signed. Without it, a restored validator can sign a second event with the same sequence number in the same epoch. That is a doublesign, and it permanently deactivates the validator. If these files are lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed.
+3. Delete the stale chaindata in place (keeping keystore, nodekey and the emitter files):
 
    ```bash
    cd <datadir>
    rm -rf chaindata history
-   # if go-opera/ contains anything other than nodekey, clear everything else:
-   find go-opera -mindepth 1 -not -name nodekey -not -name 'static-nodes.json' -not -name 'trusted-nodes.json' -exec rm -rf {} +
+   # clear the rest of go-opera/, but never the emitter files of a validator:
+   find go-opera -mindepth 1 -maxdepth 1 -not -name nodekey -not -name emitter -not -name 'static-nodes.json' -not -name 'trusted-nodes.json' -exec rm -rf {} +
    ```
 
-4. Download the latest post-seal testnet snapshot and extract it in-place over the datadir (the tar is written with relative paths, so extract at the datadir root; published tarballs exclude `nodekey`, `keystore/`, `opera.ipc`, `static-nodes.json`, `trusted-nodes.json` so your identity files are preserved). Always use the latest snapshot — older objects may be removed and must not be reused after a newer fork seal.
+4. Download the latest post-seal testnet snapshot and extract it in-place over the datadir (the tar is written with relative paths, so extract at the datadir root; published tarballs exclude `nodekey`, `keystore/`, `opera.ipc`, `static-nodes.json`, `trusted-nodes.json` so your identity files are preserved; `--exclude` makes sure that no emitter file from an archive replaces yours). Always use the latest snapshot — older objects may be removed and must not be reused after a newer fork seal.
 
    ```bash
    cd <datadir>
@@ -569,7 +569,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    curl -LO "$SNAPSHOT_URL"
    # verify integrity
    echo "56fb6ed4ca88f4fe202444180036b1a5920560d1879110716d6ae74befa2409d  ${SNAPSHOT_URL##*/}" | sha256sum -c -   # must print: OK
-   tar -xzf "${SNAPSHOT_URL##*/}"
+   tar -xzf "${SNAPSHOT_URL##*/}" --exclude='go-opera/emitter'
    rm "${SNAPSHOT_URL##*/}"
    ```
 
@@ -633,7 +633,7 @@ The RPC-safe payback accessor is gated by a process-wide semaphore (8 in-flight,
 
 **Routine binary swaps.** When a new release is published, download and verify it on every validator first, swap during the agreed window, then confirm that block production resumed and `opera version` reports the expected tag.
 
-**Missed an activation window?** If you boot the new binary after an upgrade has sealed, your node stages the missed upgrade and activates it at the wrong local seal, so it diverges or refuses to start, instead of replaying the edge at the right block. Stop the node, preserve `keystore/` and `go-opera/nodekey`, and restore the newest post-seal snapshot from [Troubleshooting](#warn-incoming-event-rejected-err-wrong-event-epoch-hash) before rejoining.
+**Missed an activation window?** If you boot the new binary after an upgrade has sealed, your node stages the missed upgrade and activates it at the wrong local seal, so it diverges or refuses to start, instead of replaying the edge at the right block. Stop the node, preserve `keystore/`, `go-opera/nodekey` and, on a validator, `go-opera/emitter/`, and restore the newest post-seal snapshot from [Troubleshooting](#warn-incoming-event-rejected-err-wrong-event-epoch-hash) before rejoining.
 
 ---
 

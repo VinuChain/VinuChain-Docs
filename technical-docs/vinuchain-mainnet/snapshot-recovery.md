@@ -73,6 +73,7 @@ The published snapshot is deliberately **identity-free**. It contains chain data
 |---|---|
 | `keystore/` (your validator's consensus key) | `chaindata/` |
 | `go-opera/nodekey` (your node's network identity) | the rest of the datadir |
+| `go-opera/emitter/` (the last event that your validator signed) | |
 | `validator.env` / your `--validator.*` flags | |
 | your password file | |
 
@@ -105,12 +106,14 @@ DD=<your datadir>
 install -d -m 700 ~/vinu-identity-backup
 cp -a "$DD/keystore"          ~/vinu-identity-backup/
 cp -a "$DD/go-opera/nodekey"  ~/vinu-identity-backup/
+cp -a "$DD/go-opera/emitter"  ~/vinu-identity-backup/
 cp -a <your validator.env / password file> ~/vinu-identity-backup/
 ls -la ~/vinu-identity-backup
 ```
 
 If any `cp` prints an error, fix it before you continue. Only a node that never validated can
-lack a keystore or password file.
+lack a keystore or password file. Such a node also has no `go-opera/emitter`. If this directory of a
+validator is lost, continue, but follow the later-epoch rule of step 9 exactly.
 
 Copy that directory somewhere off the machine as well.
 
@@ -175,6 +178,10 @@ du -sh "$DD"                            # expect ~110 GB
 cp -a ~/vinu-identity-backup/keystore  "$DD/"
 mkdir -p "$DD/go-opera"
 cp -a ~/vinu-identity-backup/nodekey   "$DD/go-opera/"
+if [ -d ~/vinu-identity-backup/emitter ]; then
+  rm -rf "$DD/go-opera/emitter"         # never keep one that came with the snapshot
+  cp -a ~/vinu-identity-backup/emitter "$DD/go-opera/"
+fi
 chown -R "$(id -un):$(id -gn)" "$DD"
 chmod 600 "$DD/go-opera/nodekey"
 ```
