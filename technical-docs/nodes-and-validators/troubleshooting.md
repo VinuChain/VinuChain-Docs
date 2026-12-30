@@ -443,7 +443,7 @@ Once fully synced, stop **only the read node you started in step 3** (never `pki
 # Stop ONLY the read node started in step 3, by its recorded PID.
 kill -TERM "$(cat opera.pid)"
 # Wait for a clean exit (releases the datadir/IPC lock) before relaunch. If it is
-# still running after 5 minutes, check the logs to find out why. Never send SIGKILL.
+# still running after 15 minutes, check the logs to find out why. Never send SIGKILL.
 while kill -0 "$(cat opera.pid)" 2>/dev/null; do sleep 1; done
 
 nohup ./opera \
@@ -489,6 +489,8 @@ vc.defaultAccount = addr                     // set the sender
 vc.defaultAccount                            // confirm the sender
 sfcc.reactivateValidator(15, {from: addr})   // reactivate
 ```
+
+`personal.unlockAccount` fails on a node with `--http` or `--ws`, unless `--allow-insecure-unlock` is set. Do not set it: use a node without `--http` and `--ws`.
 
 Verify:
 

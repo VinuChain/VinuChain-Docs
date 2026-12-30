@@ -47,6 +47,8 @@ stakerInfoContract = web3.vc.contract(abi).at("0x6b39bcd174DddF5A17d065822BDC433
 personal.unlockAccount("VALIDATOR_WALLET_ADDRESS", "PASSWORD", 300)
 ```
 
+The unlock fails on a node with `--http` or `--ws`, unless `--allow-insecure-unlock` is set. Do not set it: use a node without `--http` and `--ws`.
+
 5. Call the `updateInfo` function of the `stakerInfoContract` with the URL of your own config file (make sure you have enough VC on your wallet to cover the transaction fee)
 
 ```

@@ -7,8 +7,9 @@
 between 29 and 30 August 2026; the current mainnet release is
 `v2.0.50-elemont`. It has the same consensus rules as `v2.0.49-elemont`.
 
-This page is for a node **already running an ELEMONT binary** that is behind the
-tip. Swap the binary in place and let it sync forward. You only need these steps:
+This page is for a node **already running an ELEMONT binary**: a healthy node that
+you update from `v2.0.49-elemont`, or one that is behind the tip. Swap the binary in
+place and let it sync forward. You only need these steps:
 
 1. [Record the current launch and health state](#id-1.-record-the-current-launch-and-health-state)
 2. [Download and verify the published binary](#id-3.-download-and-verify-the-published-binary)
@@ -18,9 +19,16 @@ tip. Swap the binary in place and let it sync forward. You only need these steps
 6. [Verify the immediate restart checkpoint](#id-4.-verify-the-immediate-restart-checkpoint)
 7. [Final verification](#final-verification)
 
+**Validators: restart one at a time**, and only while more than two thirds of the
+active stake stays online without yours. After the start, the log shows
+`Emitting is paused` for about 5 minutes. Do not restart the node in this time. Then
+check for new `New event emitted` lines with your validator ID.
+[Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
+shows how to check the stake and the events.
+
 The other steps are a record of the 2026-08-29 move from `v2.0.0-rc.1`. Skip any
-check that expects `v2.0.0-rc.1`, which will fail on your node. The **GO** message,
-staggered restarts and waits between seals no longer apply.
+check that expects `v2.0.0-rc.1`, which will fail on your node. The **GO** message
+and the waits between seals no longer apply.
 
 This page will **not** repair a node whose datadir predates the seals — whether it ran
 `v2.0.0-rc.1` through the activation window or was cleanly stopped before it.
@@ -292,7 +300,7 @@ then rerun `dumpconfig`. This explicit pin is the only permitted launch change.
 Abort if the old and staged effective values still differ.
 
 Only if the node still runs `v2.0.0-rc.1`, keep a verified copy of that binary. Skip
-this block if it already runs an ELEMONT binary:
+this block if it already runs an ELEMONT binary. The install step keeps a copy of that one:
 
 ```bash
 (
@@ -387,6 +395,17 @@ deliberately excludes identity files.
 
 ### 1. Stop the existing node cleanly
 
+Before you stop the node, look for files in its datadir that you did not create:
+
+```bash
+sudo find "<DATADIR>" -maxdepth 2 \
+  \( -name errlock -o -name static-nodes.json -o -name trusted-nodes.json \) -ls
+```
+
+A node with an `errlock` file does not start. Do not delete the file, and do not stop
+the node, before you know why it is there. The other two files list peers. Check that
+you know every entry.
+
 Use the node's existing supervisor. Systemd force-kills the node when
 `TimeoutStopSec` runs out (90 seconds by default), so check what the unit allows
 before you stop it:
@@ -395,12 +414,12 @@ before you stop it:
 systemctl show <SERVICE> -p TimeoutStopUSec
 ```
 
-If it shows less than `5min`, run `sudo systemctl edit <SERVICE>`, add these
+If it shows less than `15min`, run `sudo systemctl edit <SERVICE>`, add these
 lines, save, and check again. The running node is not restarted.
 
 ```ini
 [Service]
-TimeoutStopSec=5min
+TimeoutStopSec=900
 ```
 
 Then stop the node:
@@ -408,7 +427,7 @@ Then stop the node:
 ```bash
 (
 set -euo pipefail
-sudo timeout 6m systemctl stop <SERVICE>
+sudo timeout 16m systemctl stop <SERVICE>
 if systemctl is-active --quiet <SERVICE>; then
   echo 'ABORT: service is still active' >&2
   exit 1
@@ -432,14 +451,14 @@ set -euo pipefail
 pgrep -a -x opera
 OPERA_PID=<CURRENT_PID_FOR_THIS_NODE>
 kill -TERM "$OPERA_PID"
-for ELEMONT_WAIT_SECOND in {1..300}; do
+for ELEMONT_WAIT_SECOND in {1..900}; do
   if ! kill -0 "$OPERA_PID" 2>/dev/null; then
     break
   fi
   sleep 1
 done
 if kill -0 "$OPERA_PID" 2>/dev/null; then
-  echo 'ABORT: node did not stop within five minutes' >&2
+  echo 'ABORT: node did not stop within 15 minutes' >&2
   exit 1
 fi
 )
@@ -484,6 +503,10 @@ printf '%s\n' "$ELEMONT_NEW_VERSION"
 grep -Fq 'Version: 2.0.50-elemont' <<<"$ELEMONT_NEW_VERSION"
 grep -Fq 'Git Commit: 344a2325c7210e099851b8c8f296acc661932b3f' \
   <<<"$ELEMONT_NEW_VERSION"
+ELEMONT_OLD_VERSION=$(sudo "<OPERA>" version | sed -n 's/^Version: //p')
+test -n "$ELEMONT_OLD_VERSION"
+sudo test -e "<OPERA>.v$ELEMONT_OLD_VERSION.bak" \
+  || sudo cp -a "<OPERA>" "<OPERA>.v$ELEMONT_OLD_VERSION.bak"
 sudo mv -f "<OPERA>.new" "<OPERA>"
 stat -c '%U:%G %a %n' "<OPERA>"
 "<OPERA>" version
@@ -491,7 +514,8 @@ stat -c '%U:%G %a %n' "<OPERA>"
 [ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
-Expected: checksum `OK` and `Version: 2.0.50-elemont`.
+Expected: checksum `OK` and `Version: 2.0.50-elemont`. The block keeps the previous
+binary next to the new one, for example as `<OPERA>.v2.0.49-elemont.bak`.
 
 For the published binary, replace `<EXPECTED_SHA256>` with
 `1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da`.
@@ -644,12 +668,20 @@ count continue to advance. This is the observable completion state.
 
 ## Rollback and recovery
 
-Do **not** restore the old binary or an older datadir. The new rules are
-persisted, and a validator restored to old state can diverge or double-sign.
+**From `v2.0.50-elemont` to `v2.0.49-elemont`:** both releases have the same rules and
+database. If v2.0.50 fails on your node, stop it cleanly, put the copy of the
+v2.0.49 binary back, and start it on the **current** datadir. v2.0.49 lacks the RPC and
+transaction pool limits of v2.0.50, so use it only for a short time, and turn `--http`
+and `--ws` off. For a validator, the restart rules at the top of this page apply again.
+
+**Never go below `v2.0.49-elemont`, and never restore an older datadir.** The ELEMONT
+rules are persisted, so `v2.0.0-rc.1` diverges, and a validator restored to old state
+can double-sign. The rest of this section is for a node that diverged or has a
+damaged datadir.
 
 Stop the affected node and contact the VinuChain upgrade coordinator. Recovery
 must use `v2.0.50-elemont` plus a verified snapshot from a healthy upgraded
-peer at the correct activation stage. Neither the old binary nor a pre-seal
+peer at the correct activation stage. Neither `v2.0.0-rc.1` nor a pre-seal
 datadir backup is reusable. Unless the coordinator supplies a stage-matched
 recovery artifact, use the published post-seal-5 snapshot and its SHA256 — see
 [Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md); there

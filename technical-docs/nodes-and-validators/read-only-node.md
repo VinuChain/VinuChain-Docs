@@ -132,8 +132,8 @@ go version
 
 ```
 $./build/opera version
-VERSION:
-v2.0.50-elemont
+Version: 2.0.50-elemont
+Git Commit: 344a2325c7210e099851b8c8f296acc661932b3f
 ```
 
 ### Bootstrap the Chain Data

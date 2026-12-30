@@ -77,7 +77,7 @@ recovered by anyone.
 ## Step 1 — Stop the node cleanly
 
 Systemd force-kills the node when `TimeoutStopSec` runs out (90 seconds by default). Make
-sure your unit allows 5 minutes first. Step 1 of "Upgrade day" in the
+sure your unit allows 15 minutes first. Step 1 of "Upgrade day" in the
 [mainnet upgrade guide](chain-upgrade-guide.md) shows how to check and raise it.
 
 ```bash
@@ -85,7 +85,7 @@ sudo systemctl stop <your-service>       # or: pkill -INT -x opera
 ```
 
 **Never `SIGKILL` (`kill -9`) opera.** A hard kill corrupts LevelDB and turns this into
-a multi-day resync. Wait for the process to exit on its own; give it up to 5 minutes.
+a multi-day resync. Wait for the process to exit on its own; give it up to 15 minutes.
 
 ```bash
 pidof opera || echo "stopped"
@@ -134,14 +134,16 @@ Copy that directory somewhere off the machine as well.
 
 ## Step 3 — Install `v2.0.50-elemont`
 
-If you have not already:
+Replace the file that your launch command starts, even if you downloaded the new
+binary before:
 
 ```bash
+OPERA=<path of the opera binary in your launch command>
 curl -fsSLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.50-elemont/opera-v2.0.50-elemont-linux-amd64
-sha256sum opera-v2.0.50-elemont-linux-amd64
-# must be: 1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da
-chmod +x opera-v2.0.50-elemont-linux-amd64
-./opera-v2.0.50-elemont-linux-amd64 version     # must print 2.0.50-elemont
+echo "1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da  opera-v2.0.50-elemont-linux-amd64" \
+  | sha256sum -c - \
+  && sudo install -m 755 opera-v2.0.50-elemont-linux-amd64 "$OPERA"   # must print: OK
+"$OPERA" version     # must print 2.0.50-elemont
 ```
 
 Requires x86-64 Linux with glibc `2.34` or newer.
@@ -208,7 +210,8 @@ This is the step that protects you. Start as a plain syncing node — **no
 identity cannot doublesign.
 
 ```bash
-./opera \
+OPERA=<path of the opera binary in your launch command>
+"$OPERA" \
   --port 3000 \
   --nat "extip:<YOUR_PUBLIC_IP>" \
   --bootnodes "enode://678f242c2d60ed433c23bba0f9ea00982ea9bc5eb1d7f91337c23ccec5f41c9634705fa79994ba8f62ee893574451631a10f694cfa684f75524de79a7e50f890@54.244.138.80:3000,enode://e0d777bf4ef6318a748ffbd2c58d3b664f5132a02d711567a6df378504c49edbc3145b8f0105ea100988bd1bb57ac574a783d255b2b57abd65a5f0ae13954e77@35.161.54.139:3000,enode://0281626c7d7fc8696300688cbb19f3781aabd981d74cd16f3f5cd7885a32da4d1d9d64afbb2416b93654935a3088afbe1a4a05d823ff2146e5d1d0c2cbdeca46@188.165.195.122:3000" \

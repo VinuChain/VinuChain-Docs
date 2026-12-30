@@ -148,6 +148,16 @@ docker run --rm --entrypoint opera <NEW_IMAGE> version
 
 ### Stop your node
 
+**Validators: restart one at a time**, and only while more than two thirds of the active stake stays online without yours. [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety) shows how to check it.
+
+Look for files in the datadir that you did not create:
+
+```bash
+find <datadir> -maxdepth 2 \( -name errlock -o -name static-nodes.json -o -name trusted-nodes.json \) -ls
+```
+
+A node with an `errlock` file does not start. Do not delete the file, and do not stop the node, before you know why it is there. The other two files list peers. Check that you know every entry.
+
 {% hint style="warning" %}
 **Clean shutdown required.** Do **not** force-kill the process. A hard kill during block processing can corrupt the LevelDB chaindata and force a full resync.
 {% endhint %}
@@ -159,7 +169,7 @@ docker run --rm --entrypoint opera <NEW_IMAGE> version
 pkill -TERM opera
 ```
 
-Wait up to 5 minutes for the process to exit. If it is still running after that, check the logs to find out why. Never send `SIGKILL` to opera.
+Wait up to 15 minutes for the process to exit. If it is still running after that, check the logs to find out why. Never send `SIGKILL` to opera.
 {% endtab %}
 
 {% tab title="Systemd" %}
@@ -170,11 +180,11 @@ Systemd force-kills the node when `TimeoutStopSec` runs out (90 seconds by defau
 systemctl show opera -p TimeoutStopUSec
 ```
 
-If it shows less than `5min`, run `sudo systemctl edit opera`, add these lines, save, and check again. The running node is not restarted.
+If it shows less than `15min`, run `sudo systemctl edit opera`, add these lines, save, and check again. The running node is not restarted.
 
 ```ini
 [Service]
-TimeoutStopSec=5min
+TimeoutStopSec=900
 ```
 
 Then stop the node:
@@ -192,12 +202,12 @@ systemctl show opera -p Result
 Docker force-kills the node after 10 seconds unless you allow more time:
 
 ```bash
-docker stop -t 300 opera
+docker stop -t 900 opera
 docker inspect -f '{{.State.ExitCode}}' opera
 # 137 means Docker had to kill the node: check the logs before you go on
 ```
 
-With Compose, run `docker compose stop -t 300 <service>` instead of `docker stop`. Also set `stop_grace_period: 5m` on the service. It takes effect the next time the container is created, not for the one running now.
+With Compose, run `docker compose stop -t 900 <service>` instead of `docker stop`. Also set `stop_grace_period: 15m` on the service. It takes effect the next time the container is created, not for the one running now.
 
 {% endtab %}
 
@@ -386,6 +396,7 @@ Version: 2.0.50-elemont
 | Startup banner                                            | `VINUCHAIN v2.0 - ELEMONT` ASCII art printed to stderr                                                                                                |
 | `opera version`                                           | `Version: 2.0.50-elemont`                                                                                                                             |
 | Block production                                          | Resumes within seconds of startup; block numbers advance                                                                                              |
+| Validator only: events                                    | `Emitting is paused` for about 5 minutes, then new `New event emitted` lines with your ID. Do not restart the node during the pause                    |
 | Peer count                                                | Returns to prior steady-state within minutes                                                                                                          |
 | `vc_getRules` flags                                       | `Shanghai`, `Cancun`, `Prague`, `VinuBLS12381`, `VinuLatestEVM`, and `SfcV2Patch6` through `SfcV2Patch10` are all `true`                              |
 | `eth_config` precompiles                                  | `BLS12_G1ADD` through `BLS12_MAP_FP2_TO_G2`, and `P256VERIFY` at `0x0000000000000000000000000000000000000100`                                         |
@@ -492,8 +503,9 @@ This is expected behavior — the bytecode update is the intended outcome of eac
 
 1. Check logs: `journalctl -u opera -f` (systemd) or your terminal / Docker output.
 2. Verify the binary: `opera version` must print `2.0.50-elemont`.
-3. If the database is reported as corrupted, restore from the chaindata snapshot below.
-4. If startup ends with `Fatal: this datadir belongs to the VinuChain Testnet network but ...`, see the next section — the datadir is stale or divergent and must be replaced, not restarted.
+3. If the datadir contains an `errlock` file, the node refuses to start. The file holds the reason. Find and fix the cause before you delete it.
+4. If the database is reported as corrupted, restore from the chaindata snapshot below.
+5. If startup ends with `Fatal: this datadir belongs to the VinuChain Testnet network but ...`, see the next section — the datadir is stale or divergent and must be replaced, not restarted.
 
 ### `Fatal: this datadir belongs to the VinuChain Testnet network`
 

@@ -170,6 +170,8 @@ Note that, you can perform this step (unlockAccount + createValidator) in a sepa
 personal.unlockAccount("VALIDATOR_WALLET_ADDRESS", "PASSWORD", 300)
 ```
 
+The unlock fails on a node with `--http` or `--ws`, unless `--allow-insecure-unlock` is set. Do not set it: use a node without `--http` and `--ws`.
+
 * Use quotes for "VALIDATOR\_WALLET\_ADRESS" and "PASSWORD".
 
 This will return “**true**” if unlocking the wallet was successful:
