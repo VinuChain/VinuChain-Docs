@@ -252,14 +252,11 @@ Make sure your node is already synced to the latest block in read mode, and it's
 * Stop the opera process (read mode):
 
 ```
-pkill opera
+pgrep -af opera        # find the line of this node, the first number is its PID
+kill -INT <PID>
 ```
 
-or
-
-```
-(validator)$ sudo killall opera
-```
+Do not use `pkill` or `killall`: they stop every opera process on the host. Wait until this process has exited.
 
 * Create an **empty file** and paste **validator node password** into it.
 

@@ -80,30 +80,31 @@ Systemd force-kills the node when `TimeoutStopSec` runs out (90 seconds by defau
 sure your unit allows 15 minutes first. Step 1 of "Upgrade day" in the
 [mainnet upgrade guide](chain-upgrade-guide.md) shows how to check and raise it.
 
-Before you stop the node, write down the full path of the binary that it runs. Step 3
-replaces that file:
+Before you stop the node, find its PID, and write down the full path of the binary that it
+runs. Step 3 replaces that file:
 
 ```bash
-sudo readlink -f /proc/$(pidof -s opera)/exe
+pgrep -af opera                          # find the line of this node, the first number is its PID
+PID=<PID of this node>
+sudo readlink -f "/proc/$PID/exe"
 ```
 
-If the host runs more than one opera process, use the PID of this node instead of
-`$(pidof -s opera)`. If the node is already stopped, take the path from your launch
-command. For `./opera`, add the directory that the command runs in.
-
 If the path ends in ` (deleted)`, the file was replaced while the node ran: leave that
-ending out. If the command prints `/proc/exe`, it found no process named `opera`: find the
-PID with `pgrep -af opera`, or take the path from your launch command.
+ending out. If the node is already stopped, take the path from your launch command. For
+`./opera`, add the directory that the command runs in.
+
+Then stop this node only. Do not use `pkill` or `killall`: they stop every opera process on
+the host.
 
 ```bash
-sudo systemctl stop <your-service>       # or: pkill -INT -x opera
+sudo systemctl stop <your-service>       # or, without systemd: kill -INT "$PID"
 ```
 
 **Never `SIGKILL` (`kill -9`) opera.** A hard kill corrupts LevelDB and turns this into
 a multi-day resync. Wait for the process to exit on its own; give it up to 15 minutes.
 
 ```bash
-pidof opera || echo "stopped"
+ps -p "$PID" -o pid=,args= || echo "stopped"
 ```
 
 **On a validator, now write down the last epoch it signed in.** Do this only after the

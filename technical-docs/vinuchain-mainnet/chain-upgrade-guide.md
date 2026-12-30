@@ -465,23 +465,27 @@ fi
 [ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
-Finally, prove that no process still executes the binary before overwriting it:
+Finally, list the processes that still run the binary:
 
 ```bash
 (
 set -euo pipefail
 # Root is needed: other users' /proc/<pid>/exe links cannot be read without it.
 sudo bash -c '
-for ELEMONT_PROC_EXE in /proc/[0-9]*/exe; do
-  if [ "$(readlink -f "$ELEMONT_PROC_EXE" 2>/dev/null || true)" = "$1" ]; then
-    echo "ABORT: $ELEMONT_PROC_EXE still executes $1" >&2
-    exit 1
+for ELEMONT_PROC in /proc/[0-9]*; do
+  if [ "$(readlink -f "$ELEMONT_PROC/exe" 2>/dev/null || true)" = "$1" ]; then
+    echo "PID ${ELEMONT_PROC#/proc/}: $(tr "\0" " " < "$ELEMONT_PROC/cmdline")"
   fi
 done
 ' _ "<OPERA>"
 )
 [ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
+
+Expected: no `PID` line for the node that you stopped. If it is still there, do not
+continue. Lines of other nodes on this host are fine: the install step replaces the file
+in one move, and they keep running the old version until you restart them. Restart them
+later, one at a time. For them, skip the install step, because the file is already new.
 
 `SIGINT` and `SIGTERM` allow LevelDB to close cleanly. Do not use `SIGKILL`; if
 shutdown does not complete, stop the procedure and ask the upgrade coordinator.

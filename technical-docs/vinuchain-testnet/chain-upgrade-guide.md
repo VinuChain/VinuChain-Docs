@@ -166,10 +166,11 @@ A node with an `errlock` file does not start. Do not delete the file, and do not
 {% tab title="nohup (standard)" %}
 
 ```bash
-pkill -TERM opera
+pgrep -af opera        # find the line of this node, the first number is its PID
+kill -TERM <PID>
 ```
 
-Wait up to 15 minutes for the process to exit. If it is still running after that, check the logs to find out why. Never send `SIGKILL` to opera.
+Do not use `pkill` or `killall`: they stop every opera process on the host. Wait up to 15 minutes for the process to exit. If it is still running after that, check the logs to find out why. Never send `SIGKILL` to opera.
 {% endtab %}
 
 {% tab title="Systemd" %}
@@ -216,10 +217,10 @@ Send `Ctrl+C` (SIGINT) to the foreground process and wait for it to exit cleanly
 {% endtab %}
 {% endtabs %}
 
-Verify the process has exited:
+Verify that the process has exited. If the host runs other nodes, only their lines may remain:
 
 ```bash
-pgrep -f opera || echo "Stopped"
+pgrep -af opera || echo "Stopped"
 ```
 
 {% endstep %}
@@ -562,7 +563,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 
 **Recovery procedure (testnet) — chaindata snapshot:**
 
-1. Stop opera cleanly (`pkill -TERM opera` or `systemctl stop opera`).
+1. Stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host.
 2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before deleting anything. These are your validator key material — losing them means losing validator identity on-chain. On a validator, also copy `<datadir>/go-opera/emitter/`, after opera has stopped. It records the last event that your validator signed. Without it, a restored validator can sign a second event with the same sequence number in the same epoch. That is a doublesign, and it permanently deactivates the validator. If these files are lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 3. Delete the stale chaindata in place (keeping keystore, nodekey and the emitter files):
 
