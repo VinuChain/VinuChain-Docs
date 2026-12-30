@@ -132,16 +132,16 @@ follow the later-epoch rule of step 9 exactly.
 
 Copy that directory somewhere off the machine as well.
 
-## Step 3 — Install `v2.0.49-elemont`
+## Step 3 — Install `v2.0.50-elemont`
 
 If you have not already:
 
 ```bash
-curl -fsSLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.49-elemont/opera-v2.0.49-elemont-linux-amd64
-sha256sum opera-v2.0.49-elemont-linux-amd64
-# must be: 678040e9f88a98331a8cc32b7bf5b9e0ae4acdf84919390465eeee584b7f56c1
-chmod +x opera-v2.0.49-elemont-linux-amd64
-./opera-v2.0.49-elemont-linux-amd64 version     # must print 2.0.49-elemont
+curl -fsSLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.50-elemont/opera-v2.0.50-elemont-linux-amd64
+sha256sum opera-v2.0.50-elemont-linux-amd64
+# must be: 1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da
+chmod +x opera-v2.0.50-elemont-linux-amd64
+./opera-v2.0.50-elemont-linux-amd64 version     # must print 2.0.50-elemont
 ```
 
 Requires x86-64 Linux with glibc `2.34` or newer.

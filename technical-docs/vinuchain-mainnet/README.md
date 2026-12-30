@@ -4,7 +4,7 @@ VinuChain mainnet is the production network (chain ID `207`). This section cover
 connecting a wallet to mainnet and running mainnet nodes.
 
 Mainnet runs the **ELEMONT** rule set, active since 29–30 August 2026. Node operators
-need `v2.0.49-elemont`: see the [Mainnet Upgrade Guide (ELEMONT)](./chain-upgrade-guide.md).
+need `v2.0.50-elemont`: see the [Mainnet Upgrade Guide (ELEMONT)](./chain-upgrade-guide.md).
 
 {% hint style="warning" %}
 **Fee-refund stakers must migrate** to a new Payback contract —

@@ -13,7 +13,7 @@ it.
 
 | You are a | Required action | Finished when |
 | --- | --- | --- |
-| Mainnet node operator | Native systemd/script node: follow the [Mainnet Upgrade Guide](chain-upgrade-guide.md). Container node: require a coordinator-approved deployment-specific runbook and use the same checkpoints. | Your node runs `v2.0.49-elemont`, all five seals are active, and its block hash matches mainnet at the same height. |
+| Mainnet node operator | Native systemd/script node: follow the [Mainnet Upgrade Guide](chain-upgrade-guide.md). Container node: require a coordinator-approved deployment-specific runbook and use the same checkpoints. | Your node runs `v2.0.50-elemont`, all five seals are active, and its block hash matches mainnet at the same height. |
 | Payback fee-refund staker | [Withdraw from the old Quota contract and stake on V2](#if-you-stake-in-the-payback-fee-refund-contract). | The old withdrawal is complete and `getStake(yourAddress)` on V2 shows the intended amount. |
 | Validator delegator | No migration required. Claiming is optional; V2 settles rewards in chunks of at most 100 epochs per transaction, so repeat `claimRewards` until the pending amount reaches zero. | Your balance and delegation remain visible. If you claim, the pending amount reaches zero. |
 | dApp, bridge, exchange, indexer, or bot operator | Test the [breaking changes](#dapp-and-infrastructure-checks). | Your integration works with the new SFC/Quota addresses and EVM rules. |
@@ -26,8 +26,8 @@ it.
 | Network | VinuChain Mainnet |
 | Chain ID | `207` (`0xcf`) |
 | Activation | Binary swap 29 August 2026, 10:00 UTC; seal 1 same day; final seal 30 August 2026 |
-| Node release | [`v2.0.49-elemont`](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.49-elemont) |
-| Release commit | `8b88cc49d11e56635385413fe8f9eaec1969c1ac` |
+| Node release | [`v2.0.50-elemont`](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.50-elemont) |
+| Release commit | `344a2325c7210e099851b8c8f296acc661932b3f` |
 | Pre-upgrade mainnet client | `v2.0.0-rc.1` |
 | Mainnet RPC | `https://rpc.vinuchain.org` |
 | Testnet RPC | `https://testnet-rpc.vinuchain.org` |

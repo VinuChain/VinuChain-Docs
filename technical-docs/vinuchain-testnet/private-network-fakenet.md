@@ -36,4 +36,4 @@ $ opera --fakenet 1/5 --bootnodes "enode://verylonghex@1.2.3.4:5050"
 
 #### Scripts and an example
 
-The node repository has scripts that start, stop and clean a local fakenet, and a worked balance transfer between two of its nodes. Clone the repository, then follow its [demo guide](https://github.com/VinuChain/VinuChain/blob/v2.0.49-elemont/demo/README.md) from the `demo/` folder.
+The node repository has scripts that start, stop and clean a local fakenet, and a worked balance transfer between two of its nodes. Clone the repository, then follow its [demo guide](https://github.com/VinuChain/VinuChain/blob/v2.0.50-elemont/demo/README.md) from the `demo/` folder.
