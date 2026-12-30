@@ -49,19 +49,10 @@ versions exist and are provable.
 
 This guide avoids that by having you **re-sync with validation switched off first**,
 and only re-enable validation once your node is demonstrably on the canonical chain in
-a **later** epoch than the one you diverged in.
+a **later** epoch than the last one your validator signed in.
 
 Do not skip that. Losing a few hours of rewards is recoverable. A deactivated
 validator is not.
-
-Before starting, note the last event your node emitted:
-
-```bash
-grep "New event emitted" <your opera log> | tail -1
-```
-
-Record the epoch and sequence — e.g. `7888:29`. You will confirm the chain has moved
-past that epoch before validating again.
 
 ---
 
@@ -73,11 +64,13 @@ The published snapshot is deliberately **identity-free**. It contains chain data
 |---|---|
 | `keystore/` (your validator's consensus key) | `chaindata/` |
 | `go-opera/nodekey` (your node's network identity) | the rest of the datadir |
+| `go-opera/emitter/` (the last event that your validator signed) | |
 | `validator.env` / your `--validator.*` flags | |
 | your password file | |
 
-**Back these up off the machine before you begin.** If you lose `keystore/`, your
-validator cannot be recovered by anyone.
+**Step 2 backs these up, after the node has stopped.** Copy `go-opera/emitter/` only then,
+because an earlier copy is out of date. If you lose `keystore/`, your validator cannot be
+recovered by anyone.
 
 ---
 
@@ -98,19 +91,44 @@ a multi-day resync. Wait for the process to exit on its own; give it up to 5 min
 pidof opera || echo "stopped"
 ```
 
+**On a validator, now write down the last epoch it signed in.** Do this only after the
+process has exited, because it can sign until then:
+
+```bash
+grep "New event emitted" <your opera log> | grep "by=<your validator ID> " | tail -1
+```
+
+The epoch is the first number of the event ID: `7888` in `id=7888:29:...`. If you find no
+such line, or are not sure that the log is complete, write down the network's current epoch
+instead:
+
+```bash
+curl -s https://rpc.vinuchain.org -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","method":"eth_currentEpoch","params":[],"id":1}'   # hex: printf '%d\n' 0x...
+```
+
+You need this epoch in step 9.
+
 ## Step 2 — Back up your identity
 
 ```bash
 DD=<your datadir>
-install -d -m 700 ~/vinu-identity-backup
-cp -a "$DD/keystore"          ~/vinu-identity-backup/
-cp -a "$DD/go-opera/nodekey"  ~/vinu-identity-backup/
-cp -a <your validator.env / password file> ~/vinu-identity-backup/
-ls -la ~/vinu-identity-backup
+B=~/vinu-identity-backup-$(date -u +%Y%m%dT%H%M%SZ)     # a new directory each time
+install -d -m 700 "$B"
+cp -a "$DD/keystore"          "$B/"
+cp -a "$DD/go-opera/nodekey"  "$B/"
+cp -a "$DD/go-opera/emitter"  "$B/"
+cp -a <your validator.env / password file> "$B/"
+ls -la "$B"; echo "$B"
 ```
 
+Write down the path that the last line prints. Step 6 needs it. Never use a backup from an
+earlier recovery: its `emitter` files are out of date.
+
 If any `cp` prints an error, fix it before you continue. Only a node that never validated can
-lack a keystore or password file.
+lack a keystore or password file. Such a node also has no `go-opera/emitter`. If this directory of a
+validator is lost or cannot be copied completely, run `rm -rf "$B/emitter"` and continue, but
+follow the later-epoch rule of step 9 exactly.
 
 Copy that directory somewhere off the machine as well.
 
@@ -172,9 +190,13 @@ du -sh "$DD"                            # expect ~110 GB
 ## Step 6 — Put your identity back
 
 ```bash
-cp -a ~/vinu-identity-backup/keystore  "$DD/"
+DD=<your datadir>
+B=<the backup directory from step 2>
+cp -a "$B/keystore"  "$DD/"
 mkdir -p "$DD/go-opera"
-cp -a ~/vinu-identity-backup/nodekey   "$DD/go-opera/"
+cp -a "$B/nodekey"   "$DD/go-opera/"
+rm -rf "$DD/go-opera/emitter"           # never keep one that came with the snapshot
+if [ -d "$B/emitter" ]; then cp -a "$B/emitter" "$DD/go-opera/"; fi
 chown -R "$(id -un):$(id -gn)" "$DD"
 chmod 600 "$DD/go-opera/nodekey"
 ```
@@ -223,8 +245,8 @@ re-enable validation.
 
 ## Step 9 — Re-enable validation
 
-Only once step 8 passes **and** the network's current epoch is **later than the epoch
-you diverged in** (the one you recorded at the start).
+Only once step 8 passes **and** the network's current epoch is **later than the epoch you
+wrote down in step 1**. The same epoch is not enough.
 
 Stop the node cleanly, add your `--validator.*` flags back, and start it again.
 
