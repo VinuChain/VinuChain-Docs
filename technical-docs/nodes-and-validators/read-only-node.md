@@ -124,7 +124,7 @@ go version
 # Install Opera
 (validator)$ git clone https://github.com/VinuChain/VinuChain
 (validator)$ cd VinuChain/
-(validator)$ git checkout v2.0.49-elemont
+(validator)$ git checkout v2.0.50-elemont
 (validator)$ make
 ```
 
@@ -132,8 +132,8 @@ go version
 
 ```
 $./build/opera version
-VERSION:
-v2.0.49-elemont
+Version: 2.0.50-elemont
+Git Commit: 344a2325c7210e099851b8c8f296acc661932b3f
 ```
 
 ### Bootstrap the Chain Data
@@ -162,13 +162,13 @@ SHA256: `969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31` (tip 
 ```
 
 {% hint style="warning" %}
-**Do not bootstrap current mainnet from the 2024 genesis file.** It pre-dates every ELEMONT-era upgrade flag. A fresh replay under `v2.0.49-elemont` seals those flags at different blocks than the live chain did, so the node computes a different epoch-state hash and rejects current-tip events with `err="wrong event epoch hash"`. The snapshot above, and the regenerated genesis below, were both produced after all five activation seals (2026-08-29/30); they are the only valid mainnet bootstraps. The older mainnet genesis files remain archival only.
+**Do not bootstrap current mainnet from the 2024 genesis file.** It pre-dates every ELEMONT-era upgrade flag. A fresh replay under `v2.0.50-elemont` seals those flags at different blocks than the live chain did, so the node computes a different epoch-state hash and rejects current-tip events with `err="wrong event epoch hash"`. The snapshot above, and the regenerated genesis below, were both produced after all five activation seals (2026-08-29/30); they are the only valid mainnet bootstraps. The older mainnet genesis files remain archival only.
 {% endhint %}
 
 #### Alternative: bootstrap from the regenerated genesis
 
 Use the snapshot above unless you need to build the chain data from genesis.
-`v2.0.49-elemont` doesn't have this file in its list of trusted genesis files, so
+`v2.0.50-elemont` doesn't have this file in its list of trusted genesis files, so
 opera won't check it for you. The command below checks its sha256 against the value on
 this page. Don't start the node unless it prints `OK`.
 

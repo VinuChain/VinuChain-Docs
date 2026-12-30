@@ -49,8 +49,8 @@ wss://testnet-rpc.vinuchain.org:4100
 Both mainnet and testnet now expose the complete ELEMONT RPC surface. Mainnet
 moved to the `v2.0.49-elemont` binary in the
 2026-08-29 [ELEMONT upgrade](../vinuchain-mainnet/elemont-upgrade.md) and
-finished its activation seals on 2026-08-30, so `rpc_modules`,
-`vc_getPaybackBalance`, `eth_config` and `vc_config` now answer identically on
+finished its activation seals on 2026-08-30, so
+`vc_getPaybackBalance`, `eth_config` and `vc_config` are now available on
 both networks. Gating these calls on network is no longer necessary.
 
 #### `vc_*` namespace

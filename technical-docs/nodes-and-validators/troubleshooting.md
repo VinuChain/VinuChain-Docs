@@ -3,7 +3,7 @@
 {% hint style="warning" %}
 **Testnet operators running or installing v2.x-elemont**: see the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md) first. Two failure modes need dedicated recovery steps that the legacy procedures on this page do not cover:
 
-- **Validator offline >1,000 epochs cannot rejoin** → upgrade to v2.0.49-elemont. The `validatePeerProgress` drift cap that caused this was removed in v2.0.8 (see [§8.2](#id-8-2)). If the peer count then stays at 1, see [Chain Upgrade Guide → stuck peercount](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer).
+- **Validator offline >1,000 epochs cannot rejoin** → upgrade to v2.0.50-elemont. The `validatePeerProgress` drift cap that caused this was removed in v2.0.8 (see [§8.2](#id-8-2)). If the peer count then stays at 1, see [Chain Upgrade Guide → stuck peercount](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer).
 - **`WARN Incoming event rejected ... err="wrong event epoch hash"`** → resync from any published testnet genesis **does not work** on current binary rules because every one predates the sealed `SfcV2Patch10` activation. Restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) — see [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash) for the recovery procedure.
 
 The current public snapshot, with its address and checksum, is in the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). It leaves out `nodekey`, `keystore/` and `static-nodes.json`, so extracting it keeps your validator identity.
@@ -11,9 +11,9 @@ The current public snapshot, with its address and checksum, is in the [Chain Upg
 
 ## 1. Supported go-opera version <a href="#id-1.-current-version-of-go-opera" id="id-1.-current-version-of-go-opera"></a>
 
-The current node release is **v2.0.49-elemont** on both mainnet and testnet. Build it from the `v2.0.49-elemont` tag with Go 1.25.13+ (see [Read-Only Node](read-only-node.md)).
+The current node release is **v2.0.50-elemont** on both mainnet and testnet. Build it from the `v2.0.50-elemont` tag with Go 1.25.13+ (see [Read-Only Node](read-only-node.md)).
 
-**Mainnet** completed the ELEMONT upgrade on **2026-08-29/30** and now runs `v2.0.49-elemont` — the same release as testnet. Historical detail is in the [Mainnet Upgrade Guide (ELEMONT)](../vinuchain-mainnet/chain-upgrade-guide.md).
+**Mainnet** completed the ELEMONT upgrade on **2026-08-29/30** and uses the same release as testnet, `v2.0.50-elemont`. Historical detail is in the [Mainnet Upgrade Guide (ELEMONT)](../vinuchain-mainnet/chain-upgrade-guide.md).
 
 ### **1.0 Pre-flight checklist** <a href="#id-1.0-pre-flight-checklist" id="id-1.0-pre-flight-checklist"></a>
 
@@ -41,20 +41,20 @@ Follow [§4.1](#id-4.1-syncing-error), then start your [validator](become-a-vali
 Always pass `-L` (follow redirects) and `-f` (fail loudly on an HTTP error):
 
 ```bash
-curl -fLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.49-elemont/opera-v2.0.49-elemont-linux-amd64
-echo "678040e9f88a98331a8cc32b7bf5b9e0ae4acdf84919390465eeee584b7f56c1  opera-v2.0.49-elemont-linux-amd64" | sha256sum -c -
-chmod 0755 opera-v2.0.49-elemont-linux-amd64
-./opera-v2.0.49-elemont-linux-amd64 version
+curl -fLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.50-elemont/opera-v2.0.50-elemont-linux-amd64
+echo "1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da  opera-v2.0.50-elemont-linux-amd64" | sha256sum -c -
+chmod 0755 opera-v2.0.50-elemont-linux-amd64
+./opera-v2.0.50-elemont-linux-amd64 version
 ```
 
-Expected: `opera-v2.0.49-elemont-linux-amd64: OK`, a 39,292,808-byte file, and `Version: 2.0.49-elemont`. `curl -O` writes mode 644, so the `chmod` is required — and it comes *after* the checksum so the file only becomes executable once it is verified.
+Expected: `opera-v2.0.50-elemont-linux-amd64: OK`, a 39,338,088-byte file, and `Version: 2.0.50-elemont`. `curl -O` writes mode 644, so the `chmod` is required — and it comes *after* the checksum so the file only becomes executable once it is verified.
 
 Diagnose by symptom:
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | Empty (0-byte) file, no error | The redirect was not followed | Add `-L` |
-| `curl: (22)` or a 404 page saved to disk | Wrong tag or filename | Copy the URL from the [release page](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.49-elemont) |
+| `curl: (22)` or a 404 page saved to disk | Wrong tag or filename | Copy the URL from the [release page](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.50-elemont) |
 | Download hangs or times out *after* starting | The host reaches `github.com` but not `release-assets.githubusercontent.com` | Allowlist that hostname in the firewall/proxy, or use one of the fallbacks below |
 | Checksum mismatch, or a file smaller than 39 MB | Truncated or partially resumed download | Delete the file and download again — do not run it |
 
@@ -199,7 +199,7 @@ If your node is in dirty state (it may happen occasionally), do a fresh resync a
 
 * Stop the node
 * Back up the validator identity files (`<datadir>/keystore/`, `<datadir>/go-opera/nodekey`) and `<datadir>/go-opera/emitter/`, which protects a validator from a doublesign, then move the broken datadir aside (the legacy default is `~/.opera`)
-* Rebuild the current binary: `cd VinuChain && git fetch --tags && git checkout v2.0.49-elemont && make opera` (requires Go 1.25.13+). On a new machine, run `git clone https://github.com/VinuChain/VinuChain.git` first.
+* Rebuild the current binary: `cd VinuChain && git fetch --tags && git checkout v2.0.50-elemont && make opera` (requires Go 1.25.13+). On a new machine, run `git clone https://github.com/VinuChain/VinuChain.git` first.
 * Bootstrap the datadir again — see [Read-Only Node → Bootstrap the Chain Data](read-only-node.md). A fresh datadir cannot be replayed from an old genesis file on either network, and starting opera on an empty datadir with no bootstrap fails with `Failed to make engine: missing --genesis flag for an empty datadir`.
 * Put the backed-up files back in the same places in the new datadir, replacing any `go-opera/emitter/` that came with a snapshot. If your `go-opera/emitter/` is lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3).
 * Run your node again in read mode
@@ -310,7 +310,7 @@ This is different from [§6](#id-6.-delegated-stake-stuck-on-a-non-rewarding-val
 ### What to do — and what NOT to do
 
 * **Do NOT** call `delegate`, `undelegate` or `stashRewards` to move the cursor yourself. Retry as below, and report it if it still fails.
-* Check that your node or RPC is past block 1,508,211 and runs v2.0.49-elemont. An older node diverges with `wrong event epoch hash` and shows stale state: upgrade it and restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). Then retry Claim or Restake.
+* Check that your node or RPC is past block 1,508,211 and runs v2.0.47-elemont or newer. An older node diverges with `wrong event epoch hash` and shows stale state: upgrade it and restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). Then retry Claim or Restake.
 * If it still fails on a current node, report it on the [official Discord](https://discord.gg/vinu). The team can correct a delegation that the migration missed.
 
 ## 8. Reviving a dead or long-offline validator <a href="#id-8.-reviving-a-dead-or-long-offline-validator-testnet" id="id-8.-reviving-a-dead-or-long-offline-validator-testnet"></a>
@@ -353,7 +353,7 @@ Removing p2p peer  req=true err="subprotocol error"     (~175 ms later)
 
 — while the stale node itself sits at `net.peerCount == 0/1` and never advances its head.
 
-`v2.0.8-elemont` removed those drift caps (`validatePeerProgress` now only rejects a structurally invalid zero-epoch progress), so a node re-peers with the tip regardless of how far behind it is — the deeper acceptance checks still gate actual state changes on epoch equality, so this is safe. **You must therefore be on `v2.0.8-elemont` or later to revive a long-dead validator; use the current release `v2.0.49-elemont`.** If you still see the `subprotocol error` churn above, you are on a pre-`v2.0.8` binary and must upgrade first.
+`v2.0.8-elemont` removed those drift caps (`validatePeerProgress` now only rejects a structurally invalid zero-epoch progress), so a node re-peers with the tip regardless of how far behind it is — the deeper acceptance checks still gate actual state changes on epoch equality, so this is safe. **You must therefore be on `v2.0.8-elemont` or later to revive a long-dead validator; use the current release `v2.0.50-elemont`.** If you still see the `subprotocol error` churn above, you are on a pre-`v2.0.8` binary and must upgrade first.
 
 {% hint style="info" %}
 **Scope.** The node-level steps in [8.2](#id-8-2) / [8.4](#id-8-4) are written for operators on the **public testnet** running the `v2.x-elemont` binary line — the drift-cap regression and its fix were confined to that lineage — so mainnet operators must substitute the canonical mainnet bootnodes and RPC endpoint from the [Mainnet Upgrade Guide (ELEMONT)](../vinuchain-mainnet/chain-upgrade-guide.md). The on-chain offline-deactivation behaviour in [8.1](#id-8-1) / [8.5](#id-8-5) is enforced by the SFC contract itself, is independent of the node binary, and applies unchanged to both chains.
@@ -379,11 +379,11 @@ Build and verify the current release tag, following [Chain Upgrade Guide → Dow
 # clone and run `cd $HOME/vinuchain-upgrade && git fetch --tags` first. If it has
 # no .git (it came from the binary download), build from a fresh path instead.
 git clone https://github.com/VinuChain/VinuChain.git $HOME/vinuchain-upgrade
-cd $HOME/vinuchain-upgrade && git fetch --tags && git checkout v2.0.49-elemont && make opera
-./build/opera version   # Expected: Version: 2.0.49-elemont
+cd $HOME/vinuchain-upgrade && git fetch --tags && git checkout v2.0.50-elemont && make opera
+./build/opera version   # Expected: Version: 2.0.50-elemont
 ```
 
-Anything `>= v2.0.8-elemont` clears the drift-cap lockout; `v2.0.49-elemont` is the current release and is compatible with the post-Patch10 chaindata snapshot.
+Anything `>= v2.0.8-elemont` clears the drift-cap lockout; `v2.0.50-elemont` is the current release and is compatible with the post-Patch10 chaindata snapshot.
 {% endstep %}
 
 {% step %}
@@ -443,7 +443,7 @@ Once fully synced, stop **only the read node you started in step 3** (never `pki
 # Stop ONLY the read node started in step 3, by its recorded PID.
 kill -TERM "$(cat opera.pid)"
 # Wait for a clean exit (releases the datadir/IPC lock) before relaunch. If it is
-# still running after 5 minutes, check the logs to find out why. Never send SIGKILL.
+# still running after 15 minutes, check the logs to find out why. Never send SIGKILL.
 while kill -0 "$(cat opera.pid)" 2>/dev/null; do sleep 1; done
 
 nohup ./opera \
@@ -489,6 +489,8 @@ vc.defaultAccount = addr                     // set the sender
 vc.defaultAccount                            // confirm the sender
 sfcc.reactivateValidator(15, {from: addr})   // reactivate
 ```
+
+`personal.unlockAccount` fails on a node with `--http` or `--ws`, unless `--allow-insecure-unlock` is set. Do not set it: use a node without `--http` and `--ws`.
 
 Verify:
 

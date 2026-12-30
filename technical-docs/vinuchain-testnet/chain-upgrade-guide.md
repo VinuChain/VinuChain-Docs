@@ -4,12 +4,12 @@
 
 ## Latest release
 
-`v2.0.49-elemont` is the current release for every testnet node. It adds no consensus, rules or state change over v2.0.47, which activated `SfcV2Patch10` on 2026-08-20.
+`v2.0.50-elemont` is the current release for every testnet node. It has no consensus, rules or state change over v2.0.47, which activated `SfcV2Patch10` on 2026-08-20.
 
 | Item | Value |
 | --- | --- |
-| Release commit | `8b88cc49d11e56635385413fe8f9eaec1969c1ac` |
-| linux/amd64 binary sha256 | `678040e9f88a98331a8cc32b7bf5b9e0ae4acdf84919390465eeee584b7f56c1` |
+| Release commit | `344a2325c7210e099851b8c8f296acc661932b3f` |
+| linux/amd64 binary sha256 | `1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da` |
 | Fresh install or recovery | The post-Patch10 snapshot below. No published genesis works. |
 
 Earlier versions are in the [release overview](#release-overview). For mainnet, use the [Mainnet Upgrade Guide (ELEMONT)](../vinuchain-mainnet/chain-upgrade-guide.md).
@@ -37,7 +37,7 @@ The archive is 1.39 GiB. Its `SNAPSHOT_INFO.txt` lists all 24 sealed upgrade fla
 | Network | Chain ID   | RPC                              | Status          |
 | ------- | ---------- | -------------------------------- | --------------- |
 | Mainnet | 207 (0xcf) | `https://rpc.vinuchain.org`      | See [ELEMONT Upgrade](../vinuchain-mainnet/elemont-upgrade.md) |
-| Testnet | 206 (0xce) | `https://testnet-rpc.vinuchain.org` | `v2.0.49-elemont`, with every flag through `SfcV2Patch10` and `PaybackV2Patch` active. Quota contract (not a proxy): `0x89D1cBD9DEAaB4dFf6f800a336FBDd9A5c6829e4` |
+| Testnet | 206 (0xce) | `https://testnet-rpc.vinuchain.org` | `v2.0.50-elemont`, with every flag through `SfcV2Patch10` and `PaybackV2Patch` active. Quota contract (not a proxy): `0x89D1cBD9DEAaB4dFf6f800a336FBDd9A5c6829e4` |
 
 ---
 
@@ -65,7 +65,7 @@ Ensure these remain open in your firewall:
 ## Upgrade Steps
 
 {% hint style="info" %}
-**Fresh install?** Do not replay any published testnet genesis under v2.0.49. Every one predates the sealed `SfcV2Patch10` activation, and the binary refuses it to prevent a wrong-seal divergence. Restore the verified **v2.0.47 post-Patch10 chaindata snapshot** in [Wrong event epoch hash / snapshot recovery](#warn-incoming-event-rejected-err-wrong-event-epoch-hash), then start v2.0.49 with an explicit `--datadir`.
+**Fresh install?** Do not replay any published testnet genesis under v2.0.50. Every one predates the sealed `SfcV2Patch10` activation, and the binary refuses it to prevent a wrong-seal divergence. Restore the verified **v2.0.47 post-Patch10 chaindata snapshot** in [Wrong event epoch hash / snapshot recovery](#warn-incoming-event-rejected-err-wrong-event-epoch-hash), then start v2.0.50 with an explicit `--datadir`.
 {% endhint %}
 
 {% stepper %}
@@ -87,9 +87,9 @@ The build directory is independent of your node's `--datadir`. The build process
 git clone https://github.com/VinuChain/VinuChain.git $HOME/vinuchain-upgrade
 cd $HOME/vinuchain-upgrade
 git fetch --tags
-git checkout v2.0.49-elemont
+git checkout v2.0.50-elemont
 git rev-parse HEAD
-# Expected: 8b88cc49d11e56635385413fe8f9eaec1969c1ac
+# Expected: 344a2325c7210e099851b8c8f296acc661932b3f
 make opera
 # Binary is at $HOME/vinuchain-upgrade/build/opera
 ```
@@ -97,21 +97,21 @@ make opera
 {% endcode %}
 
 **Or download the published binary instead of building.** Attached to the
-[v2.0.49-elemont release](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.49-elemont):
+[v2.0.50-elemont release](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.50-elemont):
 
 {% code title="Download and verify the release binary" overflow="wrap" %}
 
 ```bash
 mkdir -p $HOME/vinuchain-upgrade/build
 cd $HOME/vinuchain-upgrade/build
-curl -LO https://github.com/VinuChain/VinuChain/releases/download/v2.0.49-elemont/opera-v2.0.49-elemont-linux-amd64
-sha256sum -c <<< "678040e9f88a98331a8cc32b7bf5b9e0ae4acdf84919390465eeee584b7f56c1  opera-v2.0.49-elemont-linux-amd64"
-mv opera-v2.0.49-elemont-linux-amd64 opera
+curl -LO https://github.com/VinuChain/VinuChain/releases/download/v2.0.50-elemont/opera-v2.0.50-elemont-linux-amd64
+sha256sum -c <<< "1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da  opera-v2.0.50-elemont-linux-amd64"
+mv opera-v2.0.50-elemont-linux-amd64 opera
 chmod +x opera
 
 # Prove it runs on THIS host before you stop the node. The official binary
 # requires GLIBC_2.34 and runs on Ubuntu 22.04 (glibc 2.35).
-./opera version   # must print 2.0.49-elemont
+./opera version   # must print 2.0.50-elemont
 ```
 
 {% endcode %}
@@ -119,7 +119,7 @@ chmod +x opera
 Substitute `/opt/vinuchain-upgrade` (or any other path) if `$HOME` is not the right partition for your setup — every later command in this guide that references `$HOME/vinuchain-upgrade` should be adjusted to match.
 
 {% hint style="info" %}
-**Dependency pins.** `v2.0.49-elemont` builds with Go `1.25.13`+ and patched `golang.org/x/net`/`x/text` releases. It uses go-vinu `v1.20.26-quota` and lachesis-base `v0.1.6-elemont`; the EVM, consensus rules, state, and activation behavior are unchanged from v2.0.48. `make opera` fetches dependencies on first build.
+**Dependency pins.** `v2.0.50-elemont` builds with Go `1.25.13`+. It uses go-vinu `v1.20.26-quota` and lachesis-base `v0.1.6-elemont`; the EVM, consensus rules, state, and activation behavior are unchanged from v2.0.48. `make opera` fetches dependencies on first build.
 {% endhint %}
 {% endstep %}
 
@@ -132,14 +132,14 @@ The newly-built binary is at `vinuchain-upgrade/build/opera`. Move into that dir
 ```bash
 cd $HOME/vinuchain-upgrade/build
 ./opera version
-# Expected: Version: 2.0.49-elemont
+# Expected: Version: 2.0.50-elemont
 ```
 
 **Docker:** build or pull an image that contains the new binary now, while the old container still runs. Check it before you stop the node. Use the full path of the binary if it is not on the image's `PATH`:
 
 ```bash
 docker run --rm --entrypoint opera <NEW_IMAGE> version
-# Expected: Version: 2.0.49-elemont
+# Expected: Version: 2.0.50-elemont
 ```
 
 {% endstep %}
@@ -147,6 +147,16 @@ docker run --rm --entrypoint opera <NEW_IMAGE> version
 {% step %}
 
 ### Stop your node
+
+**Validators: restart one at a time**, and only while more than two thirds of the active stake stays online without yours. [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety) shows how to check it.
+
+Look for files in the datadir that you did not create:
+
+```bash
+find -H <datadir> -maxdepth 2 \( -name errlock -o -name static-nodes.json -o -name trusted-nodes.json \) -ls
+```
+
+A node with an `errlock` file does not start. Do not delete the file, and do not stop the node, before you know why it is there. The other two files list peers. Check that you know every entry.
 
 {% hint style="warning" %}
 **Clean shutdown required.** Do **not** force-kill the process. A hard kill during block processing can corrupt the LevelDB chaindata and force a full resync.
@@ -156,10 +166,11 @@ docker run --rm --entrypoint opera <NEW_IMAGE> version
 {% tab title="nohup (standard)" %}
 
 ```bash
-pkill -TERM opera
+pgrep -af opera        # find the line of this node, the first number is its PID
+kill -TERM <PID>
 ```
 
-Wait up to 5 minutes for the process to exit. If it is still running after that, check the logs to find out why. Never send `SIGKILL` to opera.
+Do not use `pkill` or `killall`: they stop every opera process on the host. Wait up to 15 minutes for the process to exit. If it is still running after that, check the logs to find out why. Never send `SIGKILL` to opera.
 {% endtab %}
 
 {% tab title="Systemd" %}
@@ -170,11 +181,11 @@ Systemd force-kills the node when `TimeoutStopSec` runs out (90 seconds by defau
 systemctl show opera -p TimeoutStopUSec
 ```
 
-If it shows less than `5min`, run `sudo systemctl edit opera`, add these lines, save, and check again. The running node is not restarted.
+If it shows less than `15min`, run `sudo systemctl edit opera`, add these lines, save, and check again. The running node is not restarted.
 
 ```ini
 [Service]
-TimeoutStopSec=5min
+TimeoutStopSec=900
 ```
 
 Then stop the node:
@@ -192,12 +203,12 @@ systemctl show opera -p Result
 Docker force-kills the node after 10 seconds unless you allow more time:
 
 ```bash
-docker stop -t 300 opera
+docker stop -t 900 opera
 docker inspect -f '{{.State.ExitCode}}' opera
 # 137 means Docker had to kill the node: check the logs before you go on
 ```
 
-With Compose, run `docker compose stop -t 300 <service>` instead of `docker stop`. Also set `stop_grace_period: 5m` on the service. It takes effect the next time the container is created, not for the one running now.
+With Compose, run `docker compose stop -t 900 <service>` instead of `docker stop`. Also set `stop_grace_period: 15m` on the service. It takes effect the next time the container is created, not for the one running now.
 
 {% endtab %}
 
@@ -206,10 +217,10 @@ Send `Ctrl+C` (SIGINT) to the foreground process and wait for it to exit cleanly
 {% endtab %}
 {% endtabs %}
 
-Verify the process has exited:
+Verify that the process has exited. If the host runs other nodes, only their lines may remain:
 
 ```bash
-pgrep -f opera || echo "Stopped"
+pgrep -af opera || echo "Stopped"
 ```
 
 {% endstep %}
@@ -305,7 +316,7 @@ Find the binary that the service runs, then install the new one at that path:
 systemctl show opera -p ExecStart
 sudo install -m 0755 $HOME/vinuchain-upgrade/build/opera <EXECSTART_PATH>
 <EXECSTART_PATH> version
-# Expected: Version: 2.0.49-elemont
+# Expected: Version: 2.0.50-elemont
 ```
 
 Then start the service:
@@ -374,7 +385,7 @@ What to expect:
 
 ```text
 v2.0  -  ELEMONT
-Version: 2.0.49-elemont
+Version: 2.0.50-elemont
 ```
 
 **No staging lines.** On current chain data every upgrade is already sealed, so the log shows no `Staged ... upgrade from binary rules` line. If one appears, stop the node before its next epoch seal: the datadir stopped before a live seal and would diverge. Replace it with the [current snapshot](#warn-incoming-event-rejected-err-wrong-event-epoch-hash).
@@ -384,8 +395,9 @@ Version: 2.0.49-elemont
 | Check                                                     | Expected                                                                                                                                              |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Startup banner                                            | `VINUCHAIN v2.0 - ELEMONT` ASCII art printed to stderr                                                                                                |
-| `opera version`                                           | `Version: 2.0.49-elemont`                                                                                                                             |
+| `opera version`                                           | `Version: 2.0.50-elemont`                                                                                                                             |
 | Block production                                          | Resumes within seconds of startup; block numbers advance                                                                                              |
+| Validator only: events                                    | `Emitting is paused` for about 5 minutes, then new `New event emitted` lines with your ID. Do not restart the node during the pause                    |
 | Peer count                                                | Returns to prior steady-state within minutes                                                                                                          |
 | `vc_getRules` flags                                       | `Shanghai`, `Cancun`, `Prague`, `VinuBLS12381`, `VinuLatestEVM`, and `SfcV2Patch6` through `SfcV2Patch10` are all `true`                              |
 | `eth_config` precompiles                                  | `BLS12_G1ADD` through `BLS12_MAP_FP2_TO_G2`, and `P256VERIFY` at `0x0000000000000000000000000000000000000100`                                         |
@@ -446,12 +458,12 @@ That guide uses the correct `opera validator new` command for generating a valid
 
 Before a new upgrade seals, rollback is a coordinated swap back to the previous binary. After it seals, its bytecode and rules stay in chain state, and an older binary that does not know them diverges.
 
-The testnet has sealed everything through `SfcV2Patch10`, so do not go below v2.0.47. v2.0.47, v2.0.48 and v2.0.49 share the same rules and state, so you can swap between them. Pass `--datadir` explicitly when you go back to v2.0.47: that release opens any existing `~/.vinuchain`, even an empty one, before a populated `~/.opera`.
+The testnet has sealed everything through `SfcV2Patch10`, so do not go below v2.0.47. v2.0.47 to v2.0.50 share the same rules and state, so you can swap between them. Pass `--datadir` explicitly when you go back to v2.0.47: that release opens any existing `~/.vinuchain`, even an empty one, before a populated `~/.opera`.
 
 **After the `SfcV2Patch10` seal, no published genesis is a valid fresh-install bootstrap.** Every testnet genesis preset — including the 2026-07-11 one — pre-dates the Patch10 activation, so replaying it under `v2.0.47-elemont` or newer stages Patch10 at a local seal the live chain never performed and diverges with `wrong event epoch hash`. The binary refuses those presets for fresh installs and points at the current snapshot instead. Until a post-Patch10 genesis is regenerated, **fresh installs restore from the snapshot**.
 
 1. Stop the node (clean shutdown).
-2. On testnet, replace `opera` with `v2.0.48-elemont` or `v2.0.47-elemont`, never anything older. On mainnet, do not go below `v2.0.49-elemont`.
+2. On testnet, replace `opera` with `v2.0.49-elemont`, `v2.0.48-elemont` or `v2.0.47-elemont`, never anything older. On mainnet, do not go below `v2.0.49-elemont`. These versions lack the RPC and transaction pool limits of v2.0.50, so go back only for a short time, and turn `--http` and `--ws` off.
 3. Start the node.
 
 No datadir changes are needed for a pre-seal rollback. A post-seal rollback must be treated as a coordinated incident response, not a routine downgrade.
@@ -491,9 +503,10 @@ This is expected behavior — the bytecode update is the intended outcome of eac
 ### Node won't start after upgrade
 
 1. Check logs: `journalctl -u opera -f` (systemd) or your terminal / Docker output.
-2. Verify the binary: `opera version` must print `2.0.49-elemont`.
-3. If the database is reported as corrupted, restore from the chaindata snapshot below.
-4. If startup ends with `Fatal: this datadir belongs to the VinuChain Testnet network but ...`, see the next section — the datadir is stale or divergent and must be replaced, not restarted.
+2. Verify the binary: `opera version` must print `2.0.50-elemont`.
+3. If the datadir contains an `errlock` file, the node refuses to start. The file holds the reason. Find and fix the cause before you delete it.
+4. If the database is reported as corrupted, restore from the chaindata snapshot below.
+5. If startup ends with `Fatal: this datadir belongs to the VinuChain Testnet network but ...`, see the next section — the datadir is stale or divergent and must be replaced, not restarted.
 
 ### `Fatal: this datadir belongs to the VinuChain Testnet network`
 
@@ -550,7 +563,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 
 **Recovery procedure (testnet) — chaindata snapshot:**
 
-1. Stop opera cleanly (`pkill -TERM opera` or `systemctl stop opera`).
+1. Stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host.
 2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before deleting anything. These are your validator key material — losing them means losing validator identity on-chain. On a validator, also copy `<datadir>/go-opera/emitter/`, after opera has stopped. It records the last event that your validator signed. Without it, a restored validator can sign a second event with the same sequence number in the same epoch. That is a doublesign, and it permanently deactivates the validator. If these files are lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 3. Delete the stale chaindata in place (keeping keystore, nodekey and the emitter files):
 
@@ -673,6 +686,7 @@ Every flag below is active on testnet, as is the `ElemontPubkeyValidation` guard
 
 | Version | Type | What changed |
 | --- | --- | --- |
+| **v2.0.50-elemont** | **RPC and transaction pool limits (non-consensus)** | The `admin` module is only available over IPC. A node with an HTTP or WebSocket server refuses `personal` calls that manage accounts, and, if such a server offers `debug`, the `debug` calls that manage the process or the database. The pool limits the work for set-code transactions. Released 2026-12-31; binary sha256 `1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da`. |
 | **v2.0.49-elemont** | **security baseline (non-consensus)** | Raises the audited go-ethereum advisory floor and uses go-vinu `v1.20.26-quota` with the applicable p2p/crypto hardening. Released 2026-08-24; binary sha256 `678040e9f88a98331a8cc32b7bf5b9e0ae4acdf84919390465eeee584b7f56c1`. |
 | **v2.0.48-elemont** | **Default datadir fix (non-consensus)** | On Linux, an empty `~/.vinuchain`, an interrupted genesis or an empty database folder no longer hides chain data in a legacy `~/.opera`, and inspection errors stop the node. An explicit `--datadir` behaves as before. Released 2026-08-24; binary sha256 `b3415753e27f3a1586150330c69940d676edb6d0369a6100d6d15bea14f221eb`. |
 | **v2.0.47-elemont** | **`SfcV2Patch10` (consensus)** | Cycle-165 SFC bytecode. Cycle-164 deleted a lockup record at the first partial claim after the lockup expired, so later 100-epoch chunks were paid at the unlocked rate. Cycle-165 keeps the record until rewards are fully settled. The binary refuses every published testnet genesis for fresh installs, so use the post-Patch10 snapshot. Also carried the mainnet ELEMONT rule set. Deployed 2026-08-20. |
@@ -849,7 +863,7 @@ Indexers batching block-range queries should paginate at ≤100 messages. Spread
 
 To free disk space, stop the node and run `opera snapshot prune-state`. See [Troubleshooting → Manual pruning](../nodes-and-validators/troubleshooting.md#id-2.1-manual-pruning).
 
-Do not run `opera snapshot prune-gossip` or `opera snapshot prune-receipts` on v2.0.49. They delete data that version still needs.
+Do not run `opera snapshot prune-gossip` or `opera snapshot prune-receipts` on v2.0.50. They delete data that version still needs.
 
 ### Other reliability fixes
 

@@ -170,6 +170,8 @@ Note that, you can perform this step (unlockAccount + createValidator) in a sepa
 personal.unlockAccount("VALIDATOR_WALLET_ADDRESS", "PASSWORD", 300)
 ```
 
+The unlock fails on a node with `--http` or `--ws`, unless `--allow-insecure-unlock` is set. Do not set it: use a node without `--http` and `--ws`.
+
 * Use quotes for "VALIDATOR\_WALLET\_ADRESS" and "PASSWORD".
 
 This will return “**true**” if unlocking the wallet was successful:
@@ -250,14 +252,11 @@ Make sure your node is already synced to the latest block in read mode, and it's
 * Stop the opera process (read mode):
 
 ```
-pkill opera
+pgrep -af opera        # find the line of this node, the first number is its PID
+kill -INT <PID>
 ```
 
-or
-
-```
-(validator)$ sudo killall opera
-```
+Do not use `pkill` or `killall`: they stop every opera process on the host. Wait until this process has exited.
 
 * Create an **empty file** and paste **validator node password** into it.
 

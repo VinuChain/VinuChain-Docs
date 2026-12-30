@@ -14,6 +14,12 @@ API nodes are useful for building applications that require querying historical 
 **Expose only the APIs you need, and keep `admin`, `personal` and `debug` private.** The commands below listen on localhost and enable only `eth`, `net`, `web3`, `vc` and `dag`, which can also submit transactions. Put a reverse proxy such as nginx or Caddy in front of ports 4000 and 4100 to add TLS and rate limits, and keep both ports closed in the firewall. Point the proxy at `127.0.0.1:4000` or pass the original Host header: the node answers 403 to host names that are not in `--http.vhosts`. Keep wallets and validator keys off an API node. Port 3000 (TCP and UDP) must be open to everyone, so that peers can connect.
 {% endhint %}
 
+From v2.0.50, the node limits these calls itself:
+
+* `admin` is only available over IPC. The node ignores it in `--http.api` and `--ws.api` and logs a warning. Use `./opera attach <datadir>/opera.ipc`.
+* If `--http.api` or `--ws.api` offers `debug`, the `debug` calls that manage the process or the database return an error everywhere, also over IPC. Tracing with `debug` still works.
+* On a node with `--http` or `--ws`, `personal_newAccount` and the other calls that create accounts or manage wallets return an error. Use `./opera account new`.
+
 ## Install and restore
 
 1. Install Go and Opera: see [Install required tools](read-only-node.md#install-required-tools).
