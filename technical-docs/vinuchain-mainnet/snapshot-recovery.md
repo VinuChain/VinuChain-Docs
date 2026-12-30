@@ -91,6 +91,10 @@ If the host runs more than one opera process, use the PID of this node instead o
 `$(pidof -s opera)`. If the node is already stopped, take the path from your launch
 command. For `./opera`, add the directory that the command runs in.
 
+If the path ends in ` (deleted)`, the file was replaced while the node ran: leave that
+ending out. If the command prints `/proc/exe`, it found no process named `opera`: find the
+PID with `pgrep -af opera`, or take the path from your launch command.
+
 ```bash
 sudo systemctl stop <your-service>       # or: pkill -INT -x opera
 ```
