@@ -144,7 +144,7 @@ Check the server log for the cause and fix it. Then run the node in read mode un
 2. Stop the old node, and check that its process has exited.
 3. Copy `<datadir>/go-opera/emitter/` from the old server. It records the last event that your validator signed, and it keeps the new node from signing over it. If you can't copy it, write down the epoch of the last `New event emitted` line in the old log (`id=<epoch>:...`), or the current epoch when the old node stopped.
 4. Keep the read node on the new server running and synced, and wait at least 40 minutes after the old node stopped. Without the copied files, also wait until the network is in a later epoch than the one you wrote down.
-5. Stop the read node, and put the copied files into the same place in its datadir, readable and writable by the user that runs opera.
+5. Stop the read node. If you could copy the files, put them into the same place in its datadir, readable and writable by the user that runs opera.
 6. Start validator mode on the new server.
 
 Never let the old node run again: it would double-sign, and your validator would be slashed.
