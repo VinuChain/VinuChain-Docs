@@ -15,9 +15,13 @@ The Staking Rewards on VinuChain consist of both network rewards and fees:
 
 No. Assuming no one else has access to your private key or seed phrase, nobody except you will have access to your tokens. Make sure not to share nor lose your seed phrase or private key.
 
+### Can a validator withdraw my stake? <a href="#can-a-validator-run-away-with-my-funds" id="can-a-validator-run-away-with-my-funds"></a>
+
+No. The staking contract pays only the address that requested the withdrawal, after any [slashing penalty](#can-i-lose-my-tokens-when-staking).
+
 ### **Can I lose my tokens when staking?** <a href="#can-i-lose-my-tokens-when-staking" id="can-i-lose-my-tokens-when-staking"></a>
 
-If you stake to a validator node that acts maliciously, **you could lose all your staked tokens**. You must choose the validator node wisely and make sure they are reputable. Slashing delegators as well, instead of only validators, is an essential part of network security. It makes it costly for a set of bad actors to take over the majority of the network. The validator itself never has access to your tokens.
+If you stake to a validator node that acts maliciously, **you could lose all your staked tokens**. You must choose the validator node wisely and make sure they are reputable. Slashing delegators as well, instead of only validators, is an essential part of network security. It makes it costly for a set of bad actors to take over the majority of the network.
 
 ### **How do I choose a reputable validator?** <a href="#how-do-i-choose-a-reputable-validator" id="how-do-i-choose-a-reputable-validator"></a>
 
