@@ -15,7 +15,7 @@ description: Roadmap for VinuChain $VC
 * **Development**:
   * VinuChain 2.0 - "ELEMONT" Network Upgrade ✅
   * dApp: VinuGames (Gaming Platform)
-  * dApp: VinuNFT (NFT Marketplace)
+  * dApp: VinuNFT Marketplace Upgrade (planned)
   * VinuSwap DEX 2.0 - UI Upgrade
   * VinuSwap DEX listing on CoinMarketCap
   * VinuSwap DEX listing on CoinGecko
