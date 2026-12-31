@@ -8,7 +8,7 @@ description: VinuExplorer GraphQL
 
 Open [GraphiQL](https://vinuexplorer.org/graphiql) to explore VinuExplorer’s GraphQL API in your browser. The screenshot shows where to find **GraphQL** in the **API** menu.
 
-<figure><img src="../../.gitbook/assets/image (3).png" alt="GraphQL highlighted in the explorer’s dropdown menu."><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/image (3).png" alt="GraphQL highlighted in the explorer’s API menu."><figcaption></figcaption></figure>
 
 You can also send a query with an HTTP client.
 

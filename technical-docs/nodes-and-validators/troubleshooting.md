@@ -173,7 +173,9 @@ For an offline node, you can [undelegate](delegation-calls.md) and wait the vali
 
 Note that, if [undelegating](delegation-calls.md) a locked stake or locked delegation before the locked period is expired, it will incur a penalty.
 
-<figure><img src="../../.gitbook/assets/image (2).png" alt="" width="375"><figcaption><p>Validator Withdrawal Times</p></figcaption></figure>
+The old screenshot below shows 18 epochs. The current validator period is 180 epochs.
+
+<figure><img src="../../.gitbook/assets/image (2).png" alt="Old contract values for validators: 18 epochs and 259,200 seconds." width="375"><figcaption><p>Validator Withdrawal Times</p></figcaption></figure>
 
 ### **3.5 How to permanently shut down a node** <a href="#how-to-permanently-shut-down-a-node" id="how-to-permanently-shut-down-a-node"></a>
 
@@ -189,7 +191,9 @@ Then you can call [undelegate()](delegation-calls.md), to unstake your stake.
 
 Then there is a validator self-stake bonding period — **180 epochs and 3 days** (both must elapse) — after undelegation. This is required before you can call [withdraw()](delegation-calls.md) to take out your stake.
 
-<figure><img src="../../.gitbook/assets/image (1).png" alt="" width="375"><figcaption><p>Withdrawal Times</p></figcaption></figure>
+The old screenshot below shows 18 epochs. The current validator period is 180 epochs.
+
+<figure><img src="../../.gitbook/assets/image (1).png" alt="Old contract values: 6 epochs and 86,400 seconds for delegators, 18 epochs and 259,200 seconds for validators." width="375"><figcaption><p>Withdrawal Times</p></figcaption></figure>
 
 ## 4. Syncing <a href="#id-4.-troubleshooting" id="id-4.-troubleshooting"></a>
 

@@ -80,7 +80,7 @@ Now, let's add the $VC token to your wallet:
 
 •       Click “Save”
 
-![](<../../.gitbook/assets/image (12).png>)&#x20;
+![Five Trust Wallet steps: Add Tokens, the plus button, Network, BNB Smart Chain, then the contract address.](<../../.gitbook/assets/image (12).png>)&#x20;
 
 
 
