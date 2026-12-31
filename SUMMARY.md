@@ -74,5 +74,5 @@
   * [package.json](technical-docs/web3-methods/package.json.md)
 * [Cross-chain Bridging](technical-docs/cross-chain-bridging/README.md)
   * [Native $VC vs Wrapped $VC](technical-docs/cross-chain-bridging/native-usdvc-vs-wrapped-usdvc.md)
-  * [Wanbridge](technical-docs/cross-chain-bridging/wanbridge.md)
+  * [WanBridge](technical-docs/cross-chain-bridging/wanbridge.md)
   * [Add bep20 VC to Trust Wallet](technical-docs/cross-chain-bridging/add-bep20-vc-to-trust-wallet.md)

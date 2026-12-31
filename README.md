@@ -15,7 +15,7 @@ description: Determinably Feeless, Lightning Fast, L1 EVM Network.
 
 ### Bridge
 
-* [WanBridge](https://bridge.wanchain.org/#/?asset=VC\&from=VinuChain)
+* [WanBridge](https://bridge.wanchain.org/AssetBridge?asset=VC\&from=VinuChain)
 
 ### Docs
 
