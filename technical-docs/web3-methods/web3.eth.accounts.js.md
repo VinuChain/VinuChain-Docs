@@ -1,5 +1,5 @@
 ---
-description: Generate wallet accounts and sign transactions and data
+description: Create accounts, sign and recover messages, encrypt keys, and manage a wallet
 ---
 
 # web3.eth.accounts.js
@@ -67,7 +67,7 @@ const wallets = () => {
   const addedAccount = web3.eth.accounts.wallet.add(privateKey);
   console.log('Added account address:', addedAccount.address);
 
-  const removedAccount = web3.eth.accounts.wallet.remove(process.env.FROM_ADDRESS);
+  const removedAccount = web3.eth.accounts.wallet.remove(addedAccount.address);
   console.log('Removed account:', removedAccount);
 
   let encryptedWallet = web3.eth.accounts.wallet.encrypt(password);
@@ -79,7 +79,8 @@ const wallets = () => {
   );
   console.log('Decrypted wallet account count:', decryptedWallet.length);
 
-  console.log('Cleared wallet:', web3.eth.accounts.wallet.clear());
+  web3.eth.accounts.wallet.clear();
+  console.log('Remaining accounts:', web3.eth.accounts.wallet.length);
 };
 
 module.exports = {

@@ -1,5 +1,5 @@
 ---
-description: Convert wallet addresses from and to IBAN and BBAN
+description: Convert wallet addresses from and to IBAN
 ---
 
 # web3.eth.iban.js
@@ -21,7 +21,7 @@ const web3Iban = async () => {
     web3.eth.Iban.toIban(ibanAddress)
   );
 
-  let ibanInstance = new web3.eth.Iban(ibanAddress);
+  let ibanInstance = web3.eth.Iban.fromAddress(ibanAddress);
   console.log('Getting an IBAN Instance: ', ibanInstance);
 };
 

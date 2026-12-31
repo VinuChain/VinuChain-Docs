@@ -2,11 +2,11 @@
 
 Notes:
 
-* `RPC2` - RPC websocket that is used to subscribe to contract events
-* `TX_HASH` - transaction hash - used to output data about a specific transaction (1 screenshot)
-* `CONTRACT_ADDRESS` - contract address - used for interaction with contracts
-* `BYTE_CODE` - bytecode of the contract - it is used for deploying the contract to the network (2 screenshot).
-* `TOPIC0` - hash of the event of interest - used for filtering contract logs (3 screenshot)
+* `RPC2` - WebSocket RPC, used to subscribe to contract events
+* `TXHASH` - hash of the testnet transaction that `web3.eth.js` reads
+* `CONTRACT_ADDRESS` - address of the contract that the examples call. Run `deploy`, then paste the address it prints
+* `BYTE_CODE` - bytecode of the contract that `deploy` sends to the network
+* `TOPIC0` - hash of the `UpdateGreeting` event, used to filter contract logs
 
 ```
 const TESTNET_RPC = 'https://testnet-rpc.vinuchain.org';

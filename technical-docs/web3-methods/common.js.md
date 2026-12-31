@@ -6,9 +6,21 @@ const { TESTNET_RPC } = require('./constants');
 
 const web3 = new Web3(new Web3.providers.HttpProvider(TESTNET_RPC));
 
+// Sending with a key that belongs to another account would spend that account's funds
+const requireSender = () => {
+  const { FROM_ADDRESS, PRIVATE_KEY } = process.env;
+  if (!PRIVATE_KEY || !web3.utils.isAddress(FROM_ADDRESS)) {
+    throw new Error('Set PRIVATE_KEY and a valid FROM_ADDRESS in .env.');
+  }
+  const signer = web3.eth.accounts.privateKeyToAccount(PRIVATE_KEY);
+  if (signer.address !== web3.utils.toChecksumAddress(FROM_ADDRESS)) {
+    throw new Error('PRIVATE_KEY does not match FROM_ADDRESS.');
+  }
+  return signer.address;
+};
+
 const signTransaction = async (tx, myContract, contractGas = false) => {
-  let account = process.env.FROM_ADDRESS;
-  let privateKey = process.env.PRIVATE_KEY;
+  const account = requireSender();
 
   const gas = await tx.estimateGas({ from: account });
   const gasPrice = await web3.eth.getGasPrice();
@@ -27,10 +39,11 @@ const signTransaction = async (tx, myContract, contractGas = false) => {
     options.to = myContract.options.address;
   }
 
-  const signedTx = await web3.eth.accounts.signTransaction(options, privateKey);
-  const receipt = await web3.eth.sendSignedTransaction(signedTx.rawTransaction);
-  console.log(`Transaction hash: ${receipt.transactionHash}`);
+  const signedTx = await web3.eth.accounts.signTransaction(options, process.env.PRIVATE_KEY);
+  return web3.eth
+    .sendSignedTransaction(signedTx.rawTransaction)
+    .on('transactionHash', (hash) => console.log(`Transaction hash: ${hash}`));
 };
 
-module.exports = { signTransaction };
+module.exports = { signTransaction, requireSender };
 ```

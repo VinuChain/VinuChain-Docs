@@ -14,70 +14,48 @@ var web3 = new Web3(MAINNET_RPC);
 const historicalBlocks = 4;
 
 const hexToDecimal = (hex) => parseInt(hex, 16);
-const weiToGwei = (price) => {
-  if (typeof price != String) {
-    price = String(price);
-  }
-
-  return parseFloat(web3.utils.fromWei(price, 'gwei'));
-};
+const weiToGwei = (price) =>
+  parseFloat(web3.utils.fromWei(String(price), 'gwei'));
 function avg(arr) {
   const sum = arr.reduce((a, v) => a + v);
   return Math.round(sum / arr.length);
 }
 
 const gasPrices = async () => {
-  web3.eth.getGasPrice().then((gasPrice) => {
-    console.log('Gas Price (using web3 API): ', weiToGwei(gasPrice));
+  const [gasPrice, feeHistory, block] = await Promise.all([
+    web3.eth.getGasPrice(),
+    web3.eth.getFeeHistory(historicalBlocks, 'pending', [1, 50, 99]),
+    web3.eth.getBlock('pending')
+  ]);
+
+  console.log('Gas price (Gwei):', weiToGwei(gasPrice));
+  console.log('Before formatting:', feeHistory);
+
+  const blocks = formatFeeHistory(feeHistory);
+  console.log('Blocks:', blocks);
+  if (!blocks.length) throw new Error('No fee history returned.');
+
+  const baseFee = Number(block.baseFeePerGas);
+  const estimate = (index) =>
+    weiToGwei(baseFee + avg(blocks.map((b) => b.priorityFeePerGas[index])));
+
+  console.log('Manual estimate (Gwei):', {
+    slow: estimate(0),
+    average: estimate(1),
+    fast: estimate(2)
   });
-
-  web3.eth
-    .getFeeHistory(historicalBlocks, 'pending', [1, 50, 99])
-    .then((feeHistory) => {
-      console.log('Before Formatting: ', feeHistory);
-
-      const blocks = formatFeeHistory(feeHistory, false);
-
-      console.log('\nBlocks: ', blocks); 
-
-      const slow = avg(blocks.map((b) => b.priorityFeePerGas[0]));
-      const average = avg(blocks.map((b) => b.priorityFeePerGas[1]));
-      const fast = avg(blocks.map((b) => b.priorityFeePerGas[2]));
-
-      web3.eth.getBlock('pending').then((block) => {
-        const baseFeePerGas = Number(block.baseFeePerGas);
-        console.log('Manual estimate:', {
-          slow: weiToGwei(slow + baseFeePerGas),
-          average: weiToGwei(average + baseFeePerGas),
-          fast: weiToGwei(fast + baseFeePerGas)
-        });
-      });
-    });
 };
 
-function formatFeeHistory(result, includePending) {
-  let blockNum = hexToDecimal(result.oldestBlock);
-  let index = 0;
+function formatFeeHistory(result) {
+  const oldestBlock = hexToDecimal(result.oldestBlock);
+  const reward = result.reward || [];
   const blocks = [];
-  while (
-    blockNum < result.oldestBlock + historicalBlocks &&
-    index < historicalBlocks
-  ) {
+  for (let index = 0; index < reward.length; index++) {
     blocks.push({
-      block: blockNum,
+      block: oldestBlock + index,
       baseFeePerGas: Number(result.baseFeePerGas[index]),
       gasUsedRatio: result.gasUsedRatio[index],
-      priorityFeePerGas: result.reward[index].map((x) => Number(x))
-    });
-    blockNum += 1;
-    index += 1;
-  }
-  if (includePending) {
-    blocks.push({
-      number: 'pending',
-      baseFeePerGas: Number(result.baseFeePerGas[historicalBlocks]),
-      gasUsedRatio: NaN,
-      priorityFeePerGas: []
+      priorityFeePerGas: reward[index].map((x) => Number(x))
     });
   }
   return blocks;

@@ -4,7 +4,7 @@
 require('dotenv').config();
 
 const { basic, getPastLogs } = require('./scripts/web3.eth');
-const { gasPrices } = require('./scripts/gasPrice');
+const { gasPrices } = require('./scripts/gasprice');
 const { transfer, transferWithParams } = require('./scripts/transfer');
 const { web3ABI } = require('./scripts/web3.eth.abi');
 const {
@@ -23,43 +23,55 @@ const { web3Iban } = require('./scripts/web3.eth.iban');
 const { web3Utils } = require('./scripts/web3.eth.utils');
 const { web3NetGetId } = require('./scripts/web3.eth.net');
 
-// ! Use one function at a time
+const examples = {
+  // Gas price data
+  gasPrices,
 
+  // Transfers: both send a real transaction, on testnet by default
+  transfer,
+  transferWithParams: () => transferWithParams(process.argv[3] === 'mainnet'),
 
-/*
-// * Gas Price Data
-// gasPrices();
+  // web3.eth
+  basic,
+  getPastLogs,
 
-// * Transfer
-// transfer()
-// transferWithParams(true);
+  // web3.eth.Contract: deploy and updateProperties send testnet transactions
+  deploy,
+  updateProperties,
+  getEvents,
+  batchRequest,
 
-// * Web3.eth functions
-basic();
-getPastLogs();
+  // web3.eth.accounts
+  createAccounts,
+  signAndRecoverMessage,
+  encryptAndDecrypt,
+  wallets,
 
-// * Web3.eth.contract functions
-deploy();
-updateProperties();
-getEvents();
-batchRequest();
+  // web3.eth.Iban
+  web3Iban,
 
-// * Web3.eth.account functions
-createAccounts();
-signAndRecoverMessage();
-encryptAndDecrypt();
-wallets();
+  // web3.eth.abi
+  web3ABI,
 
-// * Web3.eth.personal functions
-web3Iban();
+  // web3.utils
+  web3Utils,
 
-// * Web3.eth.abi functions
-web3ABI();
+  // web3.eth.net
+  web3NetGetId
+};
 
-// * Web3.eth.util functions
-web3Utils();
+const run = async () => {
+  const name = process.argv[2];
+  if (!Object.keys(examples).includes(name)) {
+    console.log('Usage: node app.js <example>\n');
+    console.log(Object.keys(examples).join('\n'));
+    return;
+  }
+  await examples[name]();
+};
 
-// *Web3.eth.net functions
-web3NetGetId();
-*/
+run().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
 ```
