@@ -2,7 +2,7 @@
 description: Bridge VC between BNB Chain & VinuChain
 ---
 
-# Wanbridge
+# WanBridge
 
 To move $VC between BNB Chain and VinuChain, open [WanBridge](https://bridge.wanchain.org/AssetBridge?asset=VC\&from=VinuChain) and select the source and destination networks.
 

@@ -25,6 +25,6 @@ Here are the addresses:
 
 ## Cross-Chain Bridges
 
-### Wanbridge
+### WanBridge
 
 Use [WanBridge](https://bridge.wanchain.org/AssetBridge?asset=VC\&from=VinuChain) to transfer $VC between VinuChain and other supported EVM networks, such as BNB Smart Chain (BSC).
