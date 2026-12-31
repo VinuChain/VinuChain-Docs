@@ -115,7 +115,12 @@ if out=$(set -o pipefail; find . -name '*.md' -not -path './.git/*' -print0 | pe
   sub read_page {
     my ($file) = @_;
     open my $fh, "<", $file or die "$file: $!";
-    my $text = do { local $/; <$fh> };
+    local $/;
+    return <$fh>;
+  }
+
+  sub without_code {
+    my ($text) = @_;
     $text =~ s/^[ \t]*```.*?^[ \t]*```[ \t]*\r?$//msg;
     return $text;
   }
@@ -123,7 +128,7 @@ if out=$(set -o pipefail; find . -name '*.md' -not -path './.git/*' -print0 | pe
   sub anchors {
     my ($file) = @_;
     return $anchors{$file} if exists $anchors{$file};
-    my $text = read_page($file);
+    my $text = without_code(read_page($file));
     my %ids = map { $_ => 1 } $text =~ /<a\b[^>]*\bid="([^"]+)"/gi;
     # GitBook uses explicit IDs where present. Numbered headings get an id- prefix.
     while ($text =~ /^#{1,6}[ \t]+(.+)$/mg) {
@@ -141,6 +146,7 @@ if out=$(set -o pipefail; find . -name '*.md' -not -path './.git/*' -print0 | pe
     chomp $page;
     my $text = read_page($page);
     push @bad, "$page: zero-width space" if $text =~ /\xe2\x80\x8b|&#(?:x200b|8203);/i;
+    $text = without_code($text);
     my @links = $text =~ /(?:src|href)="([^"]*)"/g;
     push @links, $+ while $text =~ /\]\((?:<([^>]*)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+"[^"]*")?\)/g;
     for my $link (@links) {
