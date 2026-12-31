@@ -96,4 +96,4 @@ description: Roadmap for VinuChain $VC
 * **Partnerships**:
   * Quidli ✅
   * XGate ✅
-  * Wanbridge ✅
+  * WanBridge ✅
