@@ -36,7 +36,7 @@ The Payback quota is dynamic to counteract spam:
 * The minimum stake is only an eligibility floor, not a spam throttle that grows automatically. Each refunded transaction consumes that wallet's available Payback quota for the epoch; once the wallet's quota is exhausted, later transactions still pay normal gas and receive a partial refund or `feeRefund: 0x0` until the next epoch.
 * When network congestion pushes the base fee above the chain-configured floor, Payback refunds are suppressed so fee escalation can still deter spam.
 
-<figure><img src="../../.gitbook/assets/image (13).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/image (13).png" alt="In this example, a stake of 1,000 out of 20 million VC gives a quota of 0.6696 VC over four hours at an assumed rate of 0.93 VC per second."><figcaption></figcaption></figure>
 
 ## Rewards <a href="#rewards" id="rewards"></a>
 
