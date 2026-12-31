@@ -31,7 +31,7 @@ description: How to become a Validator / Install Node
 
 ## Validators
 
-After installing a [Read-Only Node](read-only-node.md), you can upgrade to a VinuChain validator by registering your validator node on-chain. To do this, you need to have at least 200,000 VC to create a validator wallet. The wallet is the validator’s identity in the network which it uses to authenticate, sign messages, etc.
+After installing a [Read-Only Node](read-only-node.md), create a wallet to sign the registration transaction. You can create the wallet before funding it. You need the minimum stake when you register the validator on-chain.
 
 A validator is a network participant responsible for confirming and validating transactions, producing new blocks, and securing the network's consensus protocol.
 
@@ -47,7 +47,7 @@ The node is now running and syncing the network in your current console, so you 
 
 After entering the command, you will get prompted to enter a password for the account (= wallet) — use a strong one! You can e.g. use a password manager to generate a 20+ digit password to secure your wallet. It will look something like this:
 
-<figure><img src="../../.gitbook/assets/gdhdsf.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/gdhdsf.png" alt="Opera prompts for a password and displays the new wallet address and keystore location."><figcaption></figcaption></figure>
 
 NEVER share your private key or keystore with anyone!
 
@@ -65,7 +65,7 @@ We have to create validator private key to sign consensus messages with. It can 
 (validator)$ ./opera validator new --datadir ./datadir
 ```
 
-<figure><img src="../../.gitbook/assets/asdasdas.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/asdasdas.png" alt="Opera generates a validator key and displays the public key and key file location."><figcaption></figcaption></figure>
 
 Follow the prompts and supply the password, the output is as follows:
 
@@ -100,7 +100,7 @@ To proceed, open up the console where you entered the commands to create the val
 
 By doing so, you will get a JavaScript console where you can directly interact with the Opera node and e.g. send transactions (which you will do in a moment):
 
-<figure><img src="../../.gitbook/assets/asdasdass.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/asdasdass.png" alt="The Lachesis JavaScript console opens with the node version, block number and available modules."><figcaption></figcaption></figure>
 
 ### Initialize SFC
 
@@ -142,9 +142,9 @@ sfcc.lastValidatorID()
 // if everything is all right, will return a non-zero value
 ```
 
-If it looks like this, everything is OK (you should not get an error here):
+A nonzero ID confirms the call worked. The screenshot shows a different query on the same contract, `sfcc.getValidator(1)`.
 
-<figure><img src="../../.gitbook/assets/svsdb.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/svsdb.png" alt="The console lists the stake and address for validator 1."><figcaption></figcaption></figure>
 
 ### Get your validator ID
 
@@ -158,7 +158,7 @@ sfcc.getValidatorID("VALIDATOR_WALLET_ADDRESS")
 
 This should return **0**, as you are not registered as a validator yet:
 
-<figure><img src="../../.gitbook/assets/nndbd.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/nndbd.png" alt="Before registration, getValidatorID returns 0."><figcaption></figcaption></figure>
 
 ### Unlock validator wallet
 
@@ -172,15 +172,17 @@ personal.unlockAccount("VALIDATOR_WALLET_ADDRESS", "PASSWORD", 300)
 
 The unlock fails on a node with `--http` or `--ws`, unless `--allow-insecure-unlock` is set. Do not set it: use a node without `--http` and `--ws`.
 
-* Use quotes for "VALIDATOR\_WALLET\_ADRESS" and "PASSWORD".
+* Use quotes for "VALIDATOR\_WALLET\_ADDRESS" and "PASSWORD".
 
 This will return “**true**” if unlocking the wallet was successful:
 
-<figure><img src="../../.gitbook/assets/ldalal.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/ldalal.png" alt="The console returns true after unlocking the account."><figcaption></figcaption></figure>
 
 ### Register your validator
 
-Next, send the `createValidator` transaction to register your validator. `value` is in wei, the smallest unit; `web3.toWei` converts it from VC.
+Before you register, check the minimum self-stake in wei with `sfcc.minSelfStake()`. The `value` field of `createValidator` takes wei. The example uses `web3.toWei` to convert 200,000 VC to wei.
+
+**Do not copy the commands or amounts in the old screenshots below.** The registration screenshot shows conflicting amounts, and the receipt screenshot uses `ftm` instead of `vc`. Use the commands in the text.
 
 {% hint style="danger" %}
 **Your validator pubkey must be exactly 66 bytes:** `0xc0` (the secp256k1 type byte) followed by an uncompressed key (`0x04` + 32-byte X + 32-byte Y). As a hex string that is `0x` plus **132 characters**, and it always begins `0xc004`.
@@ -195,15 +197,17 @@ Paste the `Public key:` value from the `opera validator new` output verbatim. Th
 ```
 {% endhint %}
 
+Then send the `createValidator` transaction to register your validator:
+
 ```
 tx = sfcc.createValidator("0xYOUR_PUBKEY", {from:"0xYOUR_ADDRESS", value:
 web3.toWei("200000.0", "vc")}) // 200000.0 VC
 ```
 
 * Use quotes for "0xYOUR\_PUBKEY" and "0xYOUR\_ADDRESS".
-* 0XYOUR\_ADDRESS refers to the wallet created on the validator.
+* `0xYOUR_ADDRESS` is the address of the validator wallet you created above.
 
-<figure><img src="../../.gitbook/assets/bbadaa.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/bbadaa.png" alt="The registration command returns a transaction hash."><figcaption></figcaption></figure>
 
 ### Check your registration transaction
 
@@ -215,15 +219,15 @@ vc.getTransactionReceipt(tx)
 
 Look for the **status: “0x1”** at the bottom, which means the transaction was successful:
 
-<figure><img src="../../.gitbook/assets/bbabdba.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/bbabdba.png" alt="The receipt for a successful registration shows status 0x1."><figcaption></figcaption></figure>
 
 You can also copy the `transactionHash` and go to [VinuExplorer](https://vinuexplorer.org) to check your transaction there:
 
 > https://vinuexplorer.org/tx/\[YOURTX]
 
-This would look something like the below:
+The screenshot shows an older explorer, so the current page looks different. Check that the status is **Success**:
 
-<figure><img src="../../.gitbook/assets/bjkdbgjk.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/bjkdbgjk.png" alt="An older explorer page shows Success for the example createValidator transaction."><figcaption></figcaption></figure>
 
 ### Check your validator ID
 
@@ -235,7 +239,7 @@ sfcc.getValidatorID("VALIDATOR_WALLET_ADDRESS")
 
 It should now return something other than “**0**”:
 
-<figure><img src="../../.gitbook/assets/ubsbjs.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/ubsbjs.png" alt="After registration, getValidatorID returns 4 for this example wallet."><figcaption></figcaption></figure>
 
 Congratulations, you are now a VinuChain validator!
 

@@ -24,7 +24,7 @@ However, circulating supply at TGE will be 82,500,000 VC (8.25% of total supply)
 
 _VC will be unlocked slowly over time as per the following chart:_
 
-<figure><img src="../../.gitbook/assets/image (7).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/image (7).png" alt="The chart projects about 850 million VC in circulation by period 24 and 1.06 billion by period 39, including net staking issuance. The total rises more slowly through period 48."><figcaption></figcaption></figure>
 
 There is no maximum supply, as each new block issues a small amount of new VC to incentivise Validators to secure the network (which may be offset by the VC burned from base fees).
 

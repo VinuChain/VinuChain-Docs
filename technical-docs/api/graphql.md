@@ -6,13 +6,11 @@ description: VinuExplorer GraphQL
 
 ## **Access GraphQL API**
 
-To access Blockscout GraphQL interface you can use [GraphiQL](https://vinuexplorer.org/graphiql) - in-browser IDE for exploring GraphQL. It's built in to VinuExplorer.
+Open [GraphiQL](https://vinuexplorer.org/graphiql) to explore VinuExplorer’s GraphQL API in your browser. The screenshot shows where to find **GraphQL** in the **API** menu.
 
-From the `APIs` dropdown menu choose `GraphQL.`
+<figure><img src="../../.gitbook/assets/image (3).png" alt="GraphQL highlighted in the explorer’s API menu."><figcaption></figcaption></figure>
 
-<figure><img src="../../.gitbook/assets/image (3).png" alt=""><figcaption></figcaption></figure>
-
-You can also use your favourite http client:
+You can also send a query with an HTTP client.
 
 ```
 curl 'https://mainnet.vinuexplorer.org/api/v1/graphql' \
