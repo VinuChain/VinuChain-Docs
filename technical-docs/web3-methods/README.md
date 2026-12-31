@@ -12,7 +12,7 @@ These pages show web3.js examples that run on VinuChain, an EVM-compatible chain
 | --- | --- |
 | [gasprice.js](gasprice.js.md) | Read the gas price and fee history |
 | [transfer.js](transfer.js.md) | Sign and send a VC transfer |
-| [web3.eth.abi.js](web3.eth.abi.js.md) | Encode and decode parameters to ABI |
+| [web3.eth.abi.js](web3.eth.abi.js.md) | Encode and decode ABI parameters |
 | [web3.eth.accounts.js](web3.eth.accounts.js.md) | Create accounts, sign and recover messages, encrypt keys, and manage a wallet |
 | [web3.eth.contract.js](web3.eth.contract.js.md) | Deploy a contract, call its methods, and read its events |
 | [web3.eth.iban.js](web3.eth.iban.js.md) | Convert wallet addresses from and to IBAN |
