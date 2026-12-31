@@ -9,7 +9,7 @@ set -u
 # also catch a command that exists but errors mid-run. The guard must stay above
 # the `cd`: with dirname missing, `cd "$(dirname "$0")/.."` becomes `cd "/.."`
 # and the checks would scan the whole disk.
-for cmd in awk dirname find grep perl sed sort uniq xargs; do
+for cmd in awk dirname find grep perl sed sort uniq; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "FAIL: required command not found: $cmd" >&2
     exit 127
@@ -106,35 +106,72 @@ for marker in SfcV2Patch7 SfcV2Patch8 SfcV2Patch9 SfcV2Patch10 v2.0.41 v2.0.43 v
   fi
 done
 
-# 10) Every relative link and image must resolve, on every page. SUMMARY.md must
-#     link to files, not folders. Every image in .gitbook/assets must be used.
-if out=$(find . -name '*.md' -not -path './.git/*' -print0 | xargs -0 perl -MFile::Basename -e '
-  my (%used, @bad);
-  for my $page (@ARGV) {
-    open my $fh, "<", $page or die "$page: $!";
-    my $text = do { local $/; <$fh> };
+# 10) Validate local files, heading links and images across the whole book.
+# Read one NUL-delimited list so an image and its only reference cannot land
+# in different xargs batches.
+if out=$(set -o pipefail; find . -name '*.md' -not -path './.git/*' -print0 | perl -0 -MFile::Basename -e '
+  my (%used, %anchors, @bad);
+
+  sub read_page {
+    my ($file) = @_;
+    open my $fh, "<", $file or die "$file: $!";
+    local $/;
+    return <$fh>;
+  }
+
+  sub without_code {
+    my ($text) = @_;
     $text =~ s/^[ \t]*```.*?^[ \t]*```[ \t]*\r?$//msg;
+    return $text;
+  }
+
+  sub anchors {
+    my ($file) = @_;
+    return $anchors{$file} if exists $anchors{$file};
+    my $text = without_code(read_page($file));
+    my %ids = map { $_ => 1 } $text =~ /<a\b[^>]*\bid="([^"]+)"/gi;
+    # GitBook uses explicit IDs where present. Numbered headings get an id- prefix.
+    while ($text =~ /^#{1,6}[ \t]+(.+)$/mg) {
+      my $id = lc $1;
+      next if $id =~ /<a\b[^>]*\bid=/;
+      $id =~ s/[^a-z0-9.]+/-/g;
+      $id =~ s/^-|-$//g;
+      $id =~ s/^(?=\d)/id-/;
+      $ids{$id} = 1;
+    }
+    return $anchors{$file} = \%ids;
+  }
+
+  while (my $page = <STDIN>) {
+    chomp $page;
+    my $text = read_page($page);
+    push @bad, "$page: zero-width space" if $text =~ /\xe2\x80\x8b|&#(?:x200b|8203);/i;
+    $text = without_code($text);
     my @links = $text =~ /(?:src|href)="([^"]*)"/g;
     push @links, $+ while $text =~ /\]\((?:<([^>]*)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+"[^"]*")?\)/g;
     for my $link (@links) {
-      next if $link =~ /^(?:[a-z]+:|#|$)/i;
-      (my $path = $link) =~ s/#.*//;
+      next if $link =~ m{^(?:[a-z]+:|//|$)}i;
+      my ($path, $fragment) = split /#/, $link, 2;
       $path =~ s/%([0-9a-f]{2})/chr hex $1/gie;
       $path =~ s/\\(.)/$1/g;
-      my $target = dirname($page) . "/$path";
+      my $target = length($path) ? dirname($page) . "/$path" : $page;
       $used{basename($path)} = 1 if $path =~ m{\.gitbook/assets/};
-      push @bad, "$page: $link" unless $page eq "./SUMMARY.md" ? -f $target : -e $target;
+      if ($page eq "./SUMMARY.md" ? !-f $target : !-e $target) {
+        push @bad, "$page: $link";
+      } elsif (length($fragment) && $target =~ /\.md$/i) {
+        $fragment =~ s/%([0-9a-f]{2})/chr hex $1/gie;
+        push @bad, "$page: $link" unless anchors($target)->{$fragment};
+      }
     }
   }
   for my $image (glob ".gitbook/assets/*") {
     push @bad, "$image: no page uses this image" unless $used{basename($image)};
   }
   print map { "$_\n" } @bad;
-  exit 0;
 '); then
-  [ -n "$out" ] && err "broken relative link or unused image:"$'\n'"$out"
+  [ -n "$out" ] && err "broken link, unused image or invisible space:"$'\n'"$out"
 else
-  err "relative-link/image check did not run (perl missing or errored)"
+  err "relative-link/image check did not run (find or perl failed)"
 fi
 
 # 11) Code blocks must be closed, hold no hint boxes, and have nothing after a
