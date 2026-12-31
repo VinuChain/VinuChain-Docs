@@ -6,28 +6,37 @@ description: Transactions and signatures
 
 ```
 var Web3 = require('web3');
-const ethers = require('ethers');
 
 const { MAINNET_RPC, TESTNET_RPC } = require('../constants');
+const { requireSender } = require('../common');
 
-var web3 = new Web3(MAINNET_RPC);
+var web3 = new Web3(TESTNET_RPC);
+
+const requireRecipient = () => {
+  const to = process.env.TO_ADDRESS;
+  if (!web3.utils.isAddress(to) || /^(0x)?0{40}$/i.test(to)) {
+    throw new Error('Set TO_ADDRESS to a valid nonzero recipient.');
+  }
+  return to;
+};
 
 const transfer = async () => {
-  let address = process.env.FROM_ADDRESS;
+  const address = requireSender();
+  const to = requireRecipient();
   let balance = await web3.eth.getBalance(address);
 
   console.log(`Get balance of ${address} in Wei: `, balance);
 
   console.log(
-    `Get balance of ${address} in Ether: `,
+    `Get balance of ${address} in VC: `,
     web3.utils.fromWei(balance, 'ether')
   );
 
   const gasPrice = await web3.eth.getGasPrice();
 
   const transaction = {
-    to: process.env.TO_ADDRESS,
-    value: 100000000000000000,
+    to,
+    value: web3.utils.toWei('0.1', 'ether'),
     gas: 21000,
     gasPrice
   };
@@ -37,23 +46,17 @@ const transfer = async () => {
     process.env.PRIVATE_KEY
   );
 
-  web3.eth.sendSignedTransaction(
-    signedTx.rawTransaction,
-    function (error, hash) {
-      if (!error) {
-        console.log(`🎉 The hash of your transaction is: https://vinuexplorer.org/tx/${hash}`);
-      } else {
-        console.log(
-          '❗Something went wrong while submitting your transaction:',
-          error
-        );
-      }
-    }
-  );
+  // The hash prints on submission; the receipt arrives once the transaction is mined
+  return web3.eth
+    .sendSignedTransaction(signedTx.rawTransaction)
+    .on('transactionHash', (hash) =>
+      console.log(`Submitted: https://testnet.vinuexplorer.org/tx/${hash}`)
+    );
 };
 
-const transferWithParams = async (mainnet) => {
-  const { FROM_ADDRESS: address, TO_ADDRESS, PRIVATE_KEY } = process.env;
+const transferWithParams = async (mainnet = false) => {
+  const address = requireSender();
+  const to = requireRecipient();
   let RPC, chainId;
   let URL;
 
@@ -73,34 +76,24 @@ const transferWithParams = async (mainnet) => {
 
   // Change maxFeePerGas and maxPriorityFeePerGas as per the current gas prices
   var transaction = {
-    to: TO_ADDRESS,
+    to,
     from: address,
     nonce: nonceVal,
     value: testWeb3.utils.toHex(testWeb3.utils.toWei('0.1', 'ether')),
     gas: testWeb3.utils.toHex(21000),
-    maxFeePerGas: '0x174876E800', // 100 Gwei 
+    maxFeePerGas: '0x174876E800', // 100 Gwei
     maxPriorityFeePerGas: '0xBA43B7400', // 50 Gwei
     chainId
   };
 
   const signedTx = await testWeb3.eth.accounts.signTransaction(
     transaction,
-    PRIVATE_KEY
+    process.env.PRIVATE_KEY
   );
 
-  testWeb3.eth.sendSignedTransaction(
-    signedTx.rawTransaction,
-    function (error, hash) {
-      if (!error) {
-        console.log(`🎉 The hash of your transaction is: ${URL}${hash}`);
-      } else {
-        console.log(
-          '❗Something went wrong while submitting your transaction:',
-          error
-        );
-      }
-    }
-  );
+  return testWeb3.eth
+    .sendSignedTransaction(signedTx.rawTransaction)
+    .on('transactionHash', (hash) => console.log(`Submitted: ${URL}${hash}`));
 };
 
 module.exports = { transfer, transferWithParams };

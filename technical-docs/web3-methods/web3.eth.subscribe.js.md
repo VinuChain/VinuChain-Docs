@@ -17,19 +17,16 @@ let options = {
   topics: [TOPIC0]
 };
 
-const web3Subscribe = async () => {
-  var subscription = web3.eth
-    .subscribe('logs', options, function (error, result) {
-      if (!error) console.log(result);
-      else console.error(error);
-    })
+const web3Subscribe = () => {
+  web3.eth
+    .subscribe('logs', options)
     .on('connected', function (subscriptionId) {
       console.log(subscriptionId);
     })
     .on('data', function (log) {
       console.log(log);
     })
-    .on('changed', function (log) { });
+    .on('error', console.error);
 };
 
 web3Subscribe();

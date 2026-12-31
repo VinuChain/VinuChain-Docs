@@ -1,5 +1,5 @@
 ---
-description: Encode and decode parameters to ABI
+description: Encode and decode ABI parameters
 ---
 
 # web3.eth.abi.js

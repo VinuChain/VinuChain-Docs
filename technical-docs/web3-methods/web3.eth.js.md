@@ -2,9 +2,6 @@
 
 ```
 var Web3 = require('web3');
-const EthUtil = require('ethereumjs-util');
-const Tx = require('ethereumjs-tx').Transaction;
-const Common = require('ethereumjs-common').default;
 const ethers = require('ethers');
 
 const {
@@ -37,7 +34,7 @@ const basic = async () => {
   console.log(`Get balance of ${address} in Wei: `, balance);
 
   console.log(
-    `Get balance of ${address} in Ether: `,
+    `Get balance of ${address} in VC: `,
     web3.utils.fromWei(balance, 'ether')
   );
 
@@ -67,21 +64,17 @@ const basic = async () => {
 
   const provider = new ethers.providers.JsonRpcProvider(TESTNET_RPC);
 
-  const blockData = await provider.getBlock(
-    'latest',
-    false
-  );
+  const blockData = await provider.getBlock('latest');
   console.log(blockData);
 };
 
 const getPastLogs = async () => {
-  web3.eth
-    .getPastLogs({
-      fromBlock: (await web3.eth.getBlockNumber()) - 10000,
-      address: CONTRACT_ADDRESS,
-      topics: [TOPIC0]
-    })
-    .then(console.log);
+  const logs = await web3.eth.getPastLogs({
+    fromBlock: (await web3.eth.getBlockNumber()) - 10000,
+    address: CONTRACT_ADDRESS,
+    topics: [TOPIC0]
+  });
+  console.log(logs);
 };
 
 module.exports = { basic, getPastLogs };
