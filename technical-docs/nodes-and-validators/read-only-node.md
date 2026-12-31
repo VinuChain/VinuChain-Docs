@@ -233,7 +233,7 @@ First, start the **Opera read-only node** to interact with it and to create a va
 
 **http** and **ws** must **not** be enabled on a server that stores wallet account.
 
-These logs come from a demo validator. Look for peer networking and the IPC endpoint at startup. A read-only node does not need to unlock a validator key.
+These logs come from a demo validator. Look for peer networking and the IPC endpoint at startup. A read-only node does not need to unlock a validator key. The demo also starts HTTP and WebSocket servers. Do not enable them on a server that stores a wallet.
 
 <figure><img src="../../.gitbook/assets/asasf.png" alt="The demo node applies the genesis state, starts peer networking and opens its IPC endpoint."><figcaption></figcaption></figure>
 
@@ -241,6 +241,6 @@ As the node syncs, look for `New block` entries with increasing indexes. The dem
 
 <figure><img src="../../.gitbook/assets/sagag.png" alt="The demo log switches to full sync and shows new blocks at indexes 2 and 3."><figcaption></figcaption></figure>
 
-Wait for the node to catch up. Check that `eth_syncing` returns `false` and compare the latest block number with a public RPC on the same network.
+Wait for the node to catch up. In the [Opera console](become-a-validator.md#attach-to-opera-console), compare `vc.blockNumber` with a public RPC on the same network. `vc.syncing` alone is not enough: it returns `false` once the node is within 90 minutes of the latest block.
 
 A Read-Only Node can be upgraded into a [Validator](become-a-validator.md).

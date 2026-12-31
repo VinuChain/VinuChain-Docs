@@ -197,6 +197,8 @@ Paste the `Public key:` value from the `opera validator new` output verbatim. Th
 ```
 {% endhint %}
 
+Then send the `createValidator` transaction to register your validator:
+
 ```
 tx = sfcc.createValidator("0xYOUR_PUBKEY", {from:"0xYOUR_ADDRESS", value:
 web3.toWei("200000.0", "vc")}) // 200000.0 VC
@@ -223,9 +225,9 @@ You can also copy the `transactionHash` and go to [VinuExplorer](https://vinuexp
 
 > https://vinuexplorer.org/tx/\[YOURTX]
 
-This would look something like the below:
+The screenshot shows an older explorer, so the current page looks different. Check that the status is **Success**:
 
-<figure><img src="../../.gitbook/assets/bjkdbgjk.png" alt="VinuExplorer shows Success for the example createValidator transaction."><figcaption></figcaption></figure>
+<figure><img src="../../.gitbook/assets/bjkdbgjk.png" alt="An older explorer page shows Success for the example createValidator transaction."><figcaption></figcaption></figure>
 
 ### Check your validator ID
 
