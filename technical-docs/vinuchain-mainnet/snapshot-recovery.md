@@ -98,6 +98,11 @@ ending out. If the node is already stopped, take the path from your launch comma
 
 For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first.
 
+If a service, script or container can start opera on its own, also after a reboot, turn that
+off now and keep it off until step 9. Otherwise it can start your validator too early, and it
+can sign twice. With systemd, `sudo systemctl disable <your-service>` does this without
+stopping the node.
+
 Then stop this node only. Do not use `pkill` or `killall`: they stop every opera process on
 the host.
 
@@ -309,6 +314,7 @@ Only once step 8 passes **and** the network's current epoch is **later than the 
 wrote down in step 1**. The same epoch is not enough.
 
 Stop the node cleanly, add your `--validator.*` flags or your usual `--config` file back, and start it again.
+If you turned off a service in step 1, turn it on again now.
 
 Expect roughly five minutes of:
 

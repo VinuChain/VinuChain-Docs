@@ -6,7 +6,7 @@
 - **Validator offline >1,000 epochs cannot rejoin** → upgrade to v2.0.51-elemont. The `validatePeerProgress` drift cap that caused this was removed in v2.0.8 (see [§8.2](#id-8-2)). If the peer count then stays at 1, see [Chain Upgrade Guide → stuck peercount](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer).
 - **`WARN Incoming event rejected ... err="wrong event epoch hash"`** → don't stop a validator because of this line alone: a healthy node can log it too. [How to stop a node](#how-to-stop-a-node) says what to do first. If your node has left the network's chain, a resync from any published testnet genesis **does not work** on current binary rules because every one predates the sealed `SfcV2Patch10` activation. Restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) — see [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash) for the recovery procedure.
 
-The current public snapshot, with its address and checksum, is in the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). It leaves out `nodekey`, `keystore/` and `static-nodes.json`, so extract it into a new folder and copy those files back from the old datadir ([step 5 of the recovery procedure](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash)).
+The current public snapshot, with its address and checksum, is in the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). It leaves out `nodekey`, `keystore/` and `static-nodes.json`, so extract it into a new folder and copy those files back from the old datadir ([step 5 of the recovery procedure](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash)). A validator must also keep its own `go-opera/emitter/` and follow that whole procedure, which protects it from signing twice.
 {% endhint %}
 
 ## 1. Supported go-opera version <a href="#id-1.-current-version-of-go-opera" id="id-1.-current-version-of-go-opera"></a>
@@ -158,7 +158,7 @@ Check the server log for the cause and fix it. Then run the node in read mode un
 ### **3.2 Migration to a new server** <a href="#migration-to-a-new-server" id="migration-to-a-new-server"></a>
 
 1. Set up a read node on the new server and let it sync to the latest block.
-2. [Stop the old node](#how-to-stop-a-node), and check that its process has exited.
+2. Make sure that nothing starts opera again on the old server, also after a reboot: turn off its service, script or container restart policy. With systemd, `sudo systemctl disable <service>` does this without stopping the node. Then [stop the old node](#how-to-stop-a-node), and check with `pgrep -af opera` that no process uses its datadir.
 3. Copy `<datadir>/go-opera/emitter/` from the old server. It records the last event that your validator signed, and it keeps the new node from signing over it. If you can't copy it, write down the last epoch that your validator signed in. Do this only after the process has exited, because it can sign until then:
 
    ```bash
@@ -180,7 +180,7 @@ Never let the old node run again: it would double-sign, and your validator would
 * **It will stay down**, for example for pruning, a migration or a permanent shutdown. Do everything §3.0 asks, and also tell the other operators for how long. Everyone counts it as stopped until it has passed every check in step 6 of §3.0.
 * **You have just restarted it, and it hasn't emitted yet.** You can stop it again without a new check if its log shows both, right before you stop it: an `Emitting is paused` line from this start, and no `New event emitted` line with `by=<this validator's ID> ` anywhere since this start. Tell the other operators, and on mainnet also us, that it stays down. If you can't show both, or several validators write to the same log, do what §3.0 asks: the `Emitting is paused` line doesn't name the validator.
 
-Find the running process of opera using `ps`, and then `kill` the process by id.
+Find the running process of opera using `ps`, and then `kill` the process by id. If a service, supervisor or container runs the node, stop it through that instead, for example with `sudo systemctl stop <service>`: after a `kill`, it can start the node again. Then check with `pgrep -af opera` that no process uses the node's datadir.
 
 To start it again after a planned restart, follow steps 5 and 6 of §3.0. In every other case, follow [§3.1](#how-to-rerun-a-node-if-it-is-stopped).
 
@@ -339,7 +339,7 @@ This is different from [§6](#id-6.-delegated-stake-stuck-on-a-non-rewarding-val
 ### What to do — and what NOT to do
 
 * **Do NOT** call `delegate`, `undelegate` or `stashRewards` to move the cursor yourself. Retry as below, and report it if it still fails.
-* Check that your node or RPC is past block 1,508,211 and runs v2.0.47-elemont or newer. An older node diverges with `wrong event epoch hash` and shows stale state: upgrade it and restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). For a validator, read [How to stop a node](#how-to-stop-a-node) first. Then retry Claim or Restake.
+* Check that your node or RPC is past block 1,508,211 and runs v2.0.47-elemont or newer. An older node diverges with `wrong event epoch hash` and shows stale state: upgrade it and restore the current snapshot with the [recovery procedure](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash). For a validator, follow every step: they protect it from signing twice. Then retry Claim or Restake.
 * If it still fails on a current node, report it on the [official Discord](https://discord.gg/vinu). The team can correct a delegation that the migration missed.
 
 ## 8. Reviving a dead or long-offline validator <a href="#id-8.-reviving-a-dead-or-long-offline-validator-testnet" id="id-8.-reviving-a-dead-or-long-offline-validator-testnet"></a>
@@ -391,7 +391,7 @@ Removing p2p peer  req=true err="subprotocol error"     (~175 ms later)
 ### 8.3 Step 0 — double-sign safety (do this first) <a href="#id-8-3" id="id-8-3"></a>
 
 {% hint style="danger" %}
-**Never run two copies of the same validator key.** If a second process signs consensus events with your validator key while the first is (or comes back) online, you double-sign — which is slashed and **permanently** deactivates the validator. Before starting the revived node, make sure no other instance of this validator is running anywhere. If you are reviving on a **new** host, follow [§3.2 Migration to a new server](#migration-to-a-new-server): stop the old node, bring its `go-opera/emitter/` files over or wait for a later epoch, and wait **at least 40 minutes** before starting validator mode on the new host.
+**Never run two copies of the same validator key.** If a second process signs consensus events with your validator key while the first is (or comes back) online, you double-sign — which is slashed and **permanently** deactivates the validator. Before starting the revived node, make sure no other instance of this validator is running anywhere, and that no service or script can start one, also after a reboot. If you are reviving on a **new** host, follow [§3.2 Migration to a new server](#migration-to-a-new-server): stop the old node, bring its `go-opera/emitter/` files over or wait for a later epoch, and wait **at least 40 minutes** before starting validator mode on the new host.
 {% endhint %}
 
 ### 8.4 Revival procedure <a href="#id-8-4" id="id-8-4"></a>

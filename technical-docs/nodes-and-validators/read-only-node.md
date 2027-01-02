@@ -275,12 +275,11 @@ If the node stops before that line, wait until opera has exited and run the
 - **`chaindata` is listed and `unfinished` is missing:** start the node again with the flag.
   It logs `Genesis is already written` if the replay had finished. Otherwise it replays from
   the beginning, so wait for `Applied genesis state`. After either line, leave the flag off.
-- **In every other case:** leave that folder as it is, and create a new, empty datadir. The
-  disk needs room for both folders. If the old folder holds a wallet or the node's identity,
-  copy them over now, as in
-  [Check for an existing datadir](#check-for-an-existing-datadir). A validator must also take
-  its key and its `go-opera/emitter/` files along, as in the
-  [mainnet recovery guide](../vinuchain-mainnet/snapshot-recovery.md). Then start the replay
+- **In every other case:** leave that folder as it is. **For a validator, don't go on here:**
+  follow the [mainnet recovery guide](../vinuchain-mainnet/snapshot-recovery.md) instead. For
+  any other node, create a new, empty datadir. The disk needs room for both folders. If the
+  old folder holds a wallet or the node's identity, copy them over now, as in
+  [Check for an existing datadir](#check-for-an-existing-datadir). Then start the replay
   again with the flag and the new `--datadir`, and use that path from then on.
 
 **Testnet:**

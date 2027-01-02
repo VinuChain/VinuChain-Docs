@@ -575,7 +575,7 @@ Your node rejected an event because its `PrevEpochHash` differs from your node's
 
 **Recovery procedure (testnet) — chaindata snapshot:**
 
-1. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. Find the PID of this node with `pgrep -af opera` and write it down. Then stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host. If a script or a supervisor starts opera again on its own, turn that off first. Then wait until the process has ended, which can take up to 15 minutes. Don't copy or move anything before this prints `stopped`:
+1. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. Find the PID of this node with `pgrep -af opera` and write it down. Then stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host. If a script or a supervisor starts opera again on its own, also after a reboot, turn that off before you stop the node, and keep it off until you turn validation on again. Then wait until the process has ended, which can take up to 15 minutes. Don't copy or move anything before this prints `stopped`:
 
    ```bash
    ps -p <PID> -o pid=,args= || echo "stopped"
@@ -718,7 +718,7 @@ The RPC-safe payback accessor is gated by a process-wide semaphore (8 in-flight,
 
 **Routine binary swaps.** When a new release is published, download and verify it on every validator first. Then restart the validators **one at a time**, and follow [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety) before every stop. After each one, check that it passes step 6 there and that `opera version` reports the expected tag.
 
-**Missed an activation window?** If you boot the new binary after an upgrade has sealed, your node stages the missed upgrade and activates it at the wrong local seal, so it diverges or refuses to start, instead of replaying the edge at the right block. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. Stop the node, preserve `keystore/`, `go-opera/nodekey` and, on a validator, `go-opera/emitter/`, and restore the newest post-seal snapshot from [Troubleshooting](#warn-incoming-event-rejected-err-wrong-event-epoch-hash) before rejoining.
+**Missed an activation window?** If you boot the new binary after an upgrade has sealed, your node stages the missed upgrade and activates it at the wrong local seal, so it diverges or refuses to start, instead of replaying the edge at the right block. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. Stop the node, preserve `keystore/`, `go-opera/nodekey` and, on a validator, `go-opera/emitter/`, and restore the newest post-seal snapshot from [Troubleshooting](#warn-incoming-event-rejected-err-wrong-event-epoch-hash) before rejoining. Follow every step there: they protect a validator from signing twice.
 
 ---
 
