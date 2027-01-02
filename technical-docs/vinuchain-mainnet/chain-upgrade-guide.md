@@ -39,7 +39,7 @@ and agreed a time with you.
 [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
 explains why, and lists what to check just before each stop (step 3) and after each start
 (step 6). Use the commands on this page to stop and start the node. If you think
-that your node has left the network's chain, don't stop it on your own: see
+that your node has left the network's chain, don't stop it at once: see
 [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node).
 After the start, the log shows
 `Emitting is paused` for about 5 minutes. Do not restart the node in this time. Then
@@ -600,8 +600,10 @@ Staged Shanghai upgrade from binary rules; will activate at next epoch seal
 Deferring Cancun upgrade from binary rules until Shanghai is active
 ```
 
-If you see these, stop the node before its next epoch seal. For a validator, do it while the
-log still shows `Emitting is paused`. If it already shows `New event emitted`, ask us at once. Its datadir predates the
+If you see these, stop the node before its next epoch seal. A validator that hasn't
+emitted since the restart can stop without a new check:
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+shows how to tell. If it has emitted, ask us at once. Its datadir predates the
 seals and will diverge. Follow
 [Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md).
 
