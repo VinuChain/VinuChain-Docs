@@ -171,12 +171,14 @@ before the download:
    Don't start the node unless this prints `COPY FINISHED`.
 
 {% hint style="warning" %}
-**Check for the file `chaindata/unfinished`.** A first start from genesis that was
-interrupted can leave it behind. If it sits next to chain data that you want to keep, such as
+**Before you start the node, check for the file `chaindata/unfinished`** with
+`ls <datadir>/chaindata/unfinished`. A first start from genesis that was interrupted can
+leave it behind. If it sits next to chain data that you want to keep, such as
 a restored snapshot, don't start the node on that folder and don't delete the file: the
-next start can remove all of `chaindata`. A test with
-`v2.0.51-elemont` confirms it. We know of no operator who has lost data this way
-([#174](https://github.com/VinuChain/VinuChain/issues/174)). Keep the whole folder as it is and ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org).
+next start can remove all of `chaindata`. We reproduced this in automated tests on Linux
+with `v2.0.51-elemont`. We know of no report from a real node
+([#174](https://github.com/VinuChain/VinuChain/issues/174)). Keep the whole folder as it is
+and ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org).
 {% endhint %}
 
 Keep the old folder until the new node is in sync. Until then, the disk needs space for
