@@ -459,15 +459,17 @@ Verify catch-up — attach with `./opera attach <datadir>/opera.ipc`:
 
 - `net.peerCount` climbs to 4+.
 - `New DAG summary` log lines show `age=` in seconds/milliseconds, not hours.
-- `eth_syncing` returns `false` and your tip matches the public RPC:
+- `eth_syncing` returns `false`, and a block a few below your tip matches the public RPC:
 
 ```bash
-curl -s -X POST https://testnet-rpc.vinuchain.org -H 'content-type: application/json' \
-  -d '{"jsonrpc":"2.0","method":"eth_getBlockByNumber","params":["latest",false],"id":1}' \
-  | jq -r '"Block \(.result.number): \(.result.hash)"'
+./opera attach --exec 'vc.blockNumber' <datadir>/opera.ipc   # the local height
+
+# <HEIGHT>: a few blocks below the local height, the same in both commands
+./opera attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' <datadir>/opera.ipc
+./opera attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://testnet-rpc.vinuchain.org
 ```
 
-The block number is returned as a hex quantity (e.g. `0x1705f0`); compare it (and the hash) against another node's `latest`. For a decimal value, run `printf '%d\n' 0x1705f0`.
+Both the `hash` and the `stateRoot` have to match. The `hash` is the ID of the event that decided the block, so it can match even when your node's state is wrong. An error such as `Cannot read property 'hash' of undefined` means that the node doesn't have that block yet. Check also that the local height keeps rising.
 
 You should **not** see the `Removing p2p peer ... err="subprotocol error"` churn from [8.2](#id-8-2); if you do, you are still on a pre-`v2.0.8` binary.
 {% endstep %}
@@ -502,7 +504,7 @@ The `--bootnodes` value is the **same complete four-enode string** shown in step
 
 #### Verify the revival
 
-- **Emitting again:** `validator.log` shows new `New event emitted` lines with `by=<VID>` and no new `Self-event connection failed` lines, and the public RPC returns your newest event (look it up as in step 6 of [§3.0](#id-3.0-multi-opera-safety), with `validator.log` instead of `node.log`). A recent block hash matches the public RPC.
+- **Emitting again:** `validator.log` shows new `New event emitted` lines with `by=<VID>` and no new `Self-event connection failed` lines, and the public RPC returns your newest event (look it up as in step 6 of [§3.0](#id-3.0-multi-opera-safety), with `validator.log` instead of `node.log`). A recent block has the same `hash` and `stateRoot` as on the public RPC.
 - **Still active on-chain:** `sfcc.getValidator(<VID>)` still returns `status == 0`, and at the next epoch seal `sfcc.getEpochValidatorIDs(sfcc.currentEpoch())` includes your `<VID>` — confirming you are back in the active set.
 - **Stake intact:** `sfcc.getSelfStake(<VID>)` is unchanged.
 {% endstep %}

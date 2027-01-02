@@ -13,7 +13,7 @@ it.
 
 | You are a | Required action | Finished when |
 | --- | --- | --- |
-| Mainnet node operator | Native systemd/script node: follow the [Mainnet Upgrade Guide](chain-upgrade-guide.md). Container node: require a coordinator-approved deployment-specific runbook and use the same checkpoints. | Your node runs `v2.0.51-elemont`, all five seals are active, and its block hash matches mainnet at the same height. |
+| Mainnet node operator | Native systemd/script node: follow the [Mainnet Upgrade Guide](chain-upgrade-guide.md). Container node: require a coordinator-approved deployment-specific runbook and use the same checkpoints. | Your node runs `v2.0.51-elemont`, all five seals are active, and its block `hash` and `stateRoot` match mainnet at the same height. |
 | Payback fee-refund staker | [Withdraw from the old Quota contract and stake on V2](#if-you-stake-in-the-payback-fee-refund-contract). | The old withdrawal is complete and `getStake(yourAddress)` on V2 shows the intended amount. |
 | Validator delegator | No migration required. Claiming is optional; V2 settles rewards in chunks of at most 100 epochs per transaction, so repeat `claimRewards` until the pending amount reaches zero. | Your balance and delegation remain visible. If you claim, the pending amount reaches zero. |
 | dApp, bridge, exchange, indexer, or bot operator | Test the [breaking changes](#dapp-and-infrastructure-checks). | Your integration works with the new SFC/Quota addresses and EVM rules. |
