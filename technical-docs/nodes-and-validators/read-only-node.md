@@ -187,10 +187,13 @@ has no `chaindata` yet doesn't need this check.
 A first start from genesis that was interrupted can leave `unfinished` behind. The next
 start can then remove all of `chaindata`, including data that was restored there later. If
 `unfinished` is there, `chaindata` is not found, or the check fails in another way, don't
-start the node and don't delete anything. Ask us first:
-[hello@vinuchain.org](mailto:hello@vinuchain.org). We reproduced this in automated tests on
-Linux with `v2.0.51-elemont`. We know of no report from a real node
-([#174](https://github.com/VinuChain/VinuChain/issues/174)).
+start the node and don't delete anything. If the folder holds data that you want to keep, ask
+us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). A genesis replay that was
+interrupted can start over in a new folder, as
+[described below](#alternative-bootstrap-from-the-regenerated-genesis).
+
+We reproduced the data loss in automated tests on Linux with `v2.0.51-elemont`. We know of no
+report from a real node ([#174](https://github.com/VinuChain/VinuChain/issues/174)).
 {% endhint %}
 
 Keep the old folder until the new node is in sync. Until then, the disk needs space for
@@ -257,10 +260,20 @@ refer to any trusted preset` instead, check that `opera version` prints `2.0.51-
 newer and check the sha256 again. Don't get around it with `--genesis.allowExperimental`.
 
 Replay takes much longer than extracting the snapshot. Wait for `Applied genesis state`
-in the log. If the node stops before that, and the folder holds nothing but this replay,
-start it again with the flag, even if `chaindata/unfinished` exists: it replays from the
-beginning, or logs `Genesis is already written` if the replay had already finished.
-After either line, leave the flag off.
+in the log, and then leave the flag off.
+
+If the node stops before that line, wait until opera has exited and run the
+[`chaindata/unfinished` check](#check-for-an-existing-datadir) on its datadir:
+
+- **`chaindata` is listed and `unfinished` is missing:** start the node again with the flag.
+  It logs `Genesis is already written` if the replay had finished. Otherwise it replays from
+  the beginning, so wait for `Applied genesis state`. After either line, leave the flag off.
+- **In every other case:** leave that folder as it is, and start the replay again with the
+  flag and a new, empty `--datadir`. The disk needs room for both folders. Use the new path
+  from then on. If the old folder holds a wallet or the node's identity, copy them over as in
+  [Check for an existing datadir](#check-for-an-existing-datadir). A validator must also take
+  its key and its `go-opera/emitter/` files along, as in the
+  [mainnet recovery guide](../vinuchain-mainnet/snapshot-recovery.md).
 
 **Testnet:**
 
