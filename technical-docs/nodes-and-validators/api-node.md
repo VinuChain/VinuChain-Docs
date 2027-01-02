@@ -23,7 +23,7 @@ From v2.0.50, the node limits these calls itself:
 ## Install and restore
 
 1. Install Go and Opera: see [Install required tools](read-only-node.md#install-required-tools).
-2. Restore the chain data for your network: see [Bootstrap the Chain Data](read-only-node.md#bootstrap-the-chain-data). If you use the regenerated mainnet genesis, add its flags to the command below for the first start.
+2. Restore the chain data for your network: see [Bootstrap the Chain Data](read-only-node.md#bootstrap-the-chain-data). If you use the regenerated mainnet genesis, add its `--genesis` flag to the command below for the first start.
 
 ## Run the node
 

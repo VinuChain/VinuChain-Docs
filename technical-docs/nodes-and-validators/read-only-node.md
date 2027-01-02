@@ -87,8 +87,8 @@ First, install the required build tools:
 
 ```
 # Install go
-(validator)$ wget https://go.dev/dl/go1.25.13.linux-amd64.tar.gz
-(validator)$ sudo tar -xvf go1.25.13.linux-amd64.tar.gz
+(validator)$ wget https://go.dev/dl/go1.26.12.linux-amd64.tar.gz
+(validator)$ sudo tar -xvf go1.26.12.linux-amd64.tar.gz
 (validator)$ sudo mv go /usr/local
 ```
 
@@ -124,7 +124,7 @@ go version
 # Install Opera
 (validator)$ git clone https://github.com/VinuChain/VinuChain
 (validator)$ cd VinuChain/
-(validator)$ git checkout v2.0.50-elemont
+(validator)$ git checkout v2.0.51-elemont
 (validator)$ make
 ```
 
@@ -132,8 +132,8 @@ go version
 
 ```
 $./build/opera version
-Version: 2.0.50-elemont
-Git Commit: 344a2325c7210e099851b8c8f296acc661932b3f
+Version: 2.0.51-elemont
+Git Commit: 3c2a530057298a43b17d473fe438b138ee52e50d
 ```
 
 ### Bootstrap the Chain Data
@@ -162,15 +162,15 @@ SHA256: `969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31` (tip 
 ```
 
 {% hint style="warning" %}
-**Do not bootstrap current mainnet from the 2024 genesis file.** It pre-dates every ELEMONT-era upgrade flag. A fresh replay under `v2.0.50-elemont` seals those flags at different blocks than the live chain did, so the node computes a different epoch-state hash and rejects current-tip events with `err="wrong event epoch hash"`. The snapshot above, and the regenerated genesis below, were both produced after all five activation seals (2026-08-29/30); they are the only valid mainnet bootstraps. The older mainnet genesis files remain archival only.
+**Do not bootstrap current mainnet from the 2024 genesis file.** It pre-dates every ELEMONT-era upgrade flag. A fresh replay seals those flags at different blocks than the live chain did, so the node computes a different epoch-state hash and rejects current-tip events with `err="wrong event epoch hash"`. From `v2.0.51-elemont`, opera refuses the 2024 files for a new installation. The snapshot above, and the regenerated genesis below, were both produced after all five activation seals (2026-08-29/30); they are the only valid mainnet bootstraps. The older mainnet genesis files remain archival only.
 {% endhint %}
 
 #### Alternative: bootstrap from the regenerated genesis
 
 Use the snapshot above unless you need to build the chain data from genesis.
-`v2.0.50-elemont` doesn't have this file in its list of trusted genesis files, so
-opera won't check it for you. The command below checks its sha256 against the value on
-this page. Don't start the node unless it prints `OK`.
+This file is in the list of trusted genesis files from `v2.0.51-elemont`. Older versions
+don't know it. The command below checks its sha256 against the value on this page. Don't
+start the node unless it prints `OK`.
 
 ```bash
 (validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/genesis/elemont-20260829/vitainu-genesis-mainnet-elemont-20260830.g
@@ -183,19 +183,21 @@ this page. Don't start the node unless it prints `OK`.
 | sha256 | `14021d4f64e395ed705b7adfb5a29c648cfef6ae4f52abe2a2eb563c369fddd8` |
 | Exported from | epoch 7,896 / block 14,711,847 — after all five ELEMONT seals |
 
-For the first start, use a new, empty `--datadir` and add these flags to the run command
+For the first start, use a new, empty `--datadir` and add this flag to the run command
 below, which runs from `build/`:
 
 ```bash
---genesis ../vitainu-genesis-mainnet-elemont-20260830.g --genesis.allowExperimental
+--genesis ../vitainu-genesis-mainnet-elemont-20260830.g
 ```
 
-Without `--genesis.allowExperimental`, opera stops with `Genesis file doesn't refer to
-any trusted preset`. With it, opera logs that message as a security warning and carries
-on. Replay takes much longer than extracting the snapshot. Wait for `Applied genesis state`
-in the log. If the node stops before that, start it again with both flags: it replays from
+The log shows `Genesis file is a known preset`. If opera stops with `Genesis file doesn't
+refer to any trusted preset` instead, check that `opera version` prints `2.0.51-elemont` or
+newer and check the sha256 again. Don't get around it with `--genesis.allowExperimental`.
+
+Replay takes much longer than extracting the snapshot. Wait for `Applied genesis state`
+in the log. If the node stops before that, start it again with the flag: it replays from
 the beginning, or logs `Genesis is already written` if the replay had already finished.
-After either line, leave both flags off.
+After either line, leave the flag off.
 
 **Testnet:**
 

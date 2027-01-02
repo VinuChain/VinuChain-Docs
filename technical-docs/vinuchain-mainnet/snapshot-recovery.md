@@ -18,7 +18,9 @@ You need it if **any** of these are true:
 - your logs repeat `wrong event epoch hash`;
 - `eth_currentEpoch` on your node is behind the public RPC and not catching up;
 - `eth_getCode` for the SFC on your node is **not** 48,757 bytes;
-- your node ran an older binary through the 2026-08-29 window.
+- your node ran an older binary through the 2026-08-29 window;
+- `v2.0.51-elemont` or newer [refuses your datadir](chain-upgrade-guide.md#startup-refuses-the-datadir),
+  and your previous version also stops or no longer follows the network.
 
 Check quickly:
 
@@ -148,7 +150,7 @@ follow the later-epoch rule of step 9 exactly.
 
 Copy that directory somewhere off the machine as well.
 
-## Step 3 — Install `v2.0.50-elemont`
+## Step 3 — Install `v2.0.51-elemont`
 
 Replace the file from step 1, even if you downloaded the new binary before. Use its
 absolute path: with `./opera`, you could install a second copy somewhere else, and your
@@ -156,11 +158,11 @@ launch command would still start the old one.
 
 ```bash
 OPERA=<absolute path of the opera binary that your node runs>
-curl -fsSLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.50-elemont/opera-v2.0.50-elemont-linux-amd64
-echo "1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da  opera-v2.0.50-elemont-linux-amd64" \
+curl -fsSLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.51-elemont/opera-v2.0.51-elemont-linux-amd64
+echo "dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2  opera-v2.0.51-elemont-linux-amd64" \
   | sha256sum -c - \
-  && sudo install -m 755 opera-v2.0.50-elemont-linux-amd64 "$OPERA"   # must print: OK
-"$OPERA" version     # must print 2.0.50-elemont
+  && sudo install -m 755 opera-v2.0.51-elemont-linux-amd64 "$OPERA"   # must print: OK
+"$OPERA" version     # must print 2.0.51-elemont
 ```
 
 Requires x86-64 Linux with glibc `2.34` or newer.

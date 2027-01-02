@@ -5,11 +5,15 @@
 {% hint style="danger" %}
 **This upgrade window has closed.** ELEMONT activated across five epoch seals
 between 29 and 30 August 2026; the current mainnet release is
-`v2.0.50-elemont`. It has the same consensus rules as `v2.0.49-elemont`.
+`v2.0.51-elemont`. It has the same consensus rules as `v2.0.49-elemont`, and it contains
+a security fix, so every node should update. If others can reach `trace` on your HTTP or
+WebSocket server, update that node first. The
+[release notes](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.51-elemont) say what
+to do until then.
 
 This page is for a node **already running an ELEMONT binary**: a healthy node that
-you update from `v2.0.49-elemont`, or one that is behind the tip. Swap the binary in
-place and let it sync forward. You only need these steps:
+you update from `v2.0.50-elemont` or `v2.0.49-elemont`, or one that is behind the tip.
+Swap the binary in place and let it sync forward. You only need these steps:
 
 1. [Record the current launch and health state](#id-1.-record-the-current-launch-and-health-state)
 2. [Download and verify the published binary](#id-3.-download-and-verify-the-published-binary)
@@ -19,8 +23,16 @@ place and let it sync forward. You only need these steps:
 6. [Verify the immediate restart checkpoint](#id-4.-verify-the-immediate-restart-checkpoint)
 7. [Final verification](#final-verification)
 
-**Validators: restart one at a time**, and only while more than two thirds of the
-active stake stays online without yours. After the start, the log shows
+**Before step 3, check two things for `v2.0.51-elemont`:**
+
+- Run `eth_config` on your node as the release notes show. The answer must contain
+  `"activationBlock":14707397` and `"forkId":"0xa8d29e24"`. If not, do not update:
+  [report it](#startup-refuses-the-datadir).
+- `--tracenode=false` now turns tracing off. It used to turn it on. If your command has it
+  and the node should keep recording traces, change it to `--tracenode`.
+
+**Validators: restart one at a time**, and only while validators with at least 75% of
+the active stake stay online without yours. The network stops at about two thirds. After the start, the log shows
 `Emitting is paused` for about 5 minutes. Do not restart the node in this time. Then
 check for new `New event emitted` lines with your validator ID.
 [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
@@ -32,10 +44,10 @@ and the waits between seals no longer apply.
 
 This page will **not** repair a node whose datadir predates the seals — whether it ran
 `v2.0.0-rc.1` through the activation window or was cleanly stopped before it.
-Booting `v2.0.50-elemont` on a pre-seal datadir stages the ELEMONT flags at that
-node's next *local* epoch seal, which the live chain already sealed under V1
-rules, so the flags activate at different blocks and the node diverges. If you
-are still on `v2.0.0-rc.1`, or your logs show `wrong event epoch hash`, or
+The network has already sealed the ELEMONT flags at fixed blocks. An older ELEMONT binary
+activates them at the node's own next epoch seal instead, so the node diverges.
+`v2.0.51-elemont` checks this at startup and refuses such a datadir: see
+[Startup refuses the datadir](#startup-refuses-the-datadir). If you are still on `v2.0.0-rc.1`, or your logs show `wrong event epoch hash`, or
 `eth_currentEpoch` is behind the public RPC and not catching up, follow
 [Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md)
 instead.
@@ -46,13 +58,13 @@ instead.
 Use this runbook for an **existing, synced native linux/amd64 mainnet node**
 managed by systemd or an existing script. You are finished when:
 
-- the local client reports `v2.0.50-elemont`;
+- the local client reports `v2.0.51-elemont`;
 - the node is advancing with its normal peer count;
 - all five activation seals have completed, ending with `VinuLatestEVM`;
 - the local block hash matches the public mainnet RPC at the same height.
 
 This is one in-place binary upgrade. Do not create a new datadir, replay the
-original genesis under `v2.0.50-elemont`, or change working network flags during
+original genesis under `v2.0.51-elemont`, or change working network flags during
 the cutover. For the
 feature and user-impact summary, see [ELEMONT Upgrade](elemont-upgrade.md).
 
@@ -60,9 +72,9 @@ feature and user-impact summary, see [ELEMONT Upgrade](elemont-upgrade.md).
 | --- | --- |
 | Network | VinuChain Mainnet |
 | Chain ID | `207` (`0xcf`) |
-| Target release | [`v2.0.50-elemont`](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.50-elemont) |
-| Release commit | `344a2325c7210e099851b8c8f296acc661932b3f` |
-| Published linux/amd64 SHA256 | `1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da` |
+| Target release | [`v2.0.51-elemont`](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.51-elemont) |
+| Release commit | `3c2a530057298a43b17d473fe438b138ee52e50d` |
+| Published linux/amd64 SHA256 | `dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2` |
 | Public comparison RPC | `https://rpc.vinuchain.org` |
 
 ## Before you start
@@ -248,23 +260,23 @@ mkdir -p "<UPGRADE_DIR>"
 cd "<UPGRADE_DIR>"
 
 curl --fail --location --remote-name --retry 3 \
-  https://github.com/VinuChain/VinuChain/releases/download/v2.0.50-elemont/opera-v2.0.50-elemont-linux-amd64
+  https://github.com/VinuChain/VinuChain/releases/download/v2.0.51-elemont/opera-v2.0.51-elemont-linux-amd64
 printf '%s  %s\n' \
-  '1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da' \
-  'opera-v2.0.50-elemont-linux-amd64' \
+  'dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2' \
+  'opera-v2.0.51-elemont-linux-amd64' \
   | sha256sum -c -
-chmod 0755 opera-v2.0.50-elemont-linux-amd64
-ELEMONT_STAGED_VERSION=$(./opera-v2.0.50-elemont-linux-amd64 version)
+chmod 0755 opera-v2.0.51-elemont-linux-amd64
+ELEMONT_STAGED_VERSION=$(./opera-v2.0.51-elemont-linux-amd64 version)
 printf '%s\n' "$ELEMONT_STAGED_VERSION"
-grep -Fq 'Version: 2.0.50-elemont' <<<"$ELEMONT_STAGED_VERSION"
-grep -Fq 'Git Commit: 344a2325c7210e099851b8c8f296acc661932b3f' \
+grep -Fq 'Version: 2.0.51-elemont' <<<"$ELEMONT_STAGED_VERSION"
+grep -Fq 'Git Commit: 3c2a530057298a43b17d473fe438b138ee52e50d' \
   <<<"$ELEMONT_STAGED_VERSION"
 )
 [ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Expected: `x86_64`, glibc `2.34` or newer, checksum `OK`, and
-`Version: 2.0.50-elemont`. Run these commands on the target host so an
+`Version: 2.0.51-elemont`. Run these commands on the target host so an
 incompatible system is found before downtime. Set `<STAGED>` to this file's
 absolute path.
 
@@ -291,7 +303,7 @@ exact home directory matters because it determines a default datadir. Expected:
 - `DataDir` and `IPCPath` match the old effective configuration;
 - HTTP/WS enablement is unchanged.
 
-On Linux, an old flagless node normally uses `~/.opera`. `v2.0.50-elemont`
+On Linux, an old flagless node normally uses `~/.opera`. `v2.0.51-elemont`
 continues using a populated `~/.opera` when `~/.vinuchain` is absent or only an
 unused shell. If both directories contain chain state, `dumpconfig` reports
 `~/.vinuchain`. If that differs from the old effective `DataDir`, add
@@ -323,30 +335,30 @@ Expected: the backup reports `v2.0.0-rc.1` and its recorded checksum verifies.
 #### Alternative: build from source
 
 Use this only when the published linux/amd64 binary cannot run on the target.
-It requires Git, a C compiler, Go `1.25.13` or newer, and several gigabytes of
+It requires Git, a C compiler, Go `1.26.12` or newer, and several gigabytes of
 free build space.
 
-If you run this block again after a failed check, delete `<UPGRADE_DIR>/vinuchain-v2.0.50` first, or the clone stops because the directory already exists.
+If you run this block again after a failed check, delete `<UPGRADE_DIR>/vinuchain-v2.0.51` first, or the clone stops because the directory already exists.
 
 ```bash
 (
 set -euo pipefail
 mkdir -p "<UPGRADE_DIR>"
 cd "<UPGRADE_DIR>"
-git clone --branch v2.0.50-elemont --depth 1 \
-  https://github.com/VinuChain/VinuChain.git vinuchain-v2.0.50
-cd vinuchain-v2.0.50
-test "$(git rev-parse HEAD)" = 344a2325c7210e099851b8c8f296acc661932b3f
+git clone --branch v2.0.51-elemont --depth 1 \
+  https://github.com/VinuChain/VinuChain.git vinuchain-v2.0.51
+cd vinuchain-v2.0.51
+test "$(git rev-parse HEAD)" = 3c2a530057298a43b17d473fe438b138ee52e50d
 test -z "$(git status --porcelain)"
 go version
 ELEMONT_GO_VERSION=$(go env GOVERSION | sed 's/^go//')
-python3 -c 'import sys; sys.exit(tuple(map(int,sys.argv[1].split("."))) < (1,25,13))' \
+python3 -c 'import sys; sys.exit(tuple(map(int,sys.argv[1].split("."))) < (1,26,12))' \
   "$ELEMONT_GO_VERSION"
 make opera
 ELEMONT_BUILD_VERSION=$(./build/opera version)
 printf '%s\n' "$ELEMONT_BUILD_VERSION"
-grep -Fq 'Version: 2.0.50-elemont' <<<"$ELEMONT_BUILD_VERSION"
-grep -Fq 'Git Commit: 344a2325c7210e099851b8c8f296acc661932b3f' \
+grep -Fq 'Version: 2.0.51-elemont' <<<"$ELEMONT_BUILD_VERSION"
+grep -Fq 'Git Commit: 3c2a530057298a43b17d473fe438b138ee52e50d' \
   <<<"$ELEMONT_BUILD_VERSION"
 sha256sum ./build/opera
 readlink -f ./build/opera
@@ -354,8 +366,8 @@ readlink -f ./build/opera
 [ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
-Expected: Go is at least `1.25.13` and the binary reports
-`Version: 2.0.50-elemont`. Build on a system compatible with the target host;
+Expected: Go is at least `1.26.12` and the binary reports
+`Version: 2.0.51-elemont`. Build on a system compatible with the target host;
 `CGO_ENABLED=0` is not supported by this source tree. Record the checksum from
 this build, set `<STAGED>` to the path printed just before `BLOCK PASSED`, and use
 the recorded checksum instead of the published checksum in the install step.
@@ -384,7 +396,7 @@ deliberately excludes identity files.
   both supported bootstraps are published: the post-seal-5 chaindata snapshot
   and the regenerated post-ELEMONT genesis — see
   [Bootstrap the Chain Data](../nodes-and-validators/read-only-node.md#bootstrap-the-chain-data). Replaying the
-  **original** 2024 mainnet genesis under `v2.0.50-elemont` remains prohibited;
+  **original** 2024 mainnet genesis under `v2.0.51-elemont` remains prohibited;
   it seals the ELEMONT flags at different blocks and diverges.
 - Leave the new process running between seals. In particular, **do not restart
   a validator from seal 1 until seal 3 is observed**. Seal 1 changes the
@@ -504,8 +516,8 @@ printf '%s  %s\n' \
   | sudo sha256sum -c -
 ELEMONT_NEW_VERSION=$(sudo "<OPERA>.new" version)
 printf '%s\n' "$ELEMONT_NEW_VERSION"
-grep -Fq 'Version: 2.0.50-elemont' <<<"$ELEMONT_NEW_VERSION"
-grep -Fq 'Git Commit: 344a2325c7210e099851b8c8f296acc661932b3f' \
+grep -Fq 'Version: 2.0.51-elemont' <<<"$ELEMONT_NEW_VERSION"
+grep -Fq 'Git Commit: 3c2a530057298a43b17d473fe438b138ee52e50d' \
   <<<"$ELEMONT_NEW_VERSION"
 ELEMONT_OLD_VERSION=$(sudo "<OPERA>" version | sed -n 's/^Version: //p')
 test -n "$ELEMONT_OLD_VERSION"
@@ -518,11 +530,11 @@ stat -c '%U:%G %a %n' "<OPERA>"
 [ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
-Expected: checksum `OK` and `Version: 2.0.50-elemont`. The block keeps the previous
+Expected: checksum `OK` and `Version: 2.0.51-elemont`. The block keeps the previous
 binary next to the new one, for example as `<OPERA>.v2.0.49-elemont.bak`.
 
 For the published binary, replace `<EXPECTED_SHA256>` with
-`1d28891c27183a9d76abca0322c833a468299c3b05f98c13177f25d5c572e2da`.
+`dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2`.
 For a source build, use the checksum recorded immediately after the build.
 
 ### 3. Start with the unchanged launch method
@@ -586,7 +598,7 @@ seals and will diverge. Follow
 <OPERA> attach --exec 'admin.nodeInfo.ports' <LOCAL_RPC>
 ```
 
-Expected: the client contains `v2.0.50-elemont`, network is `207`, height
+Expected: the client contains `v2.0.51-elemont`, network is `207`, height
 advances from the pre-flight baseline, peer count returns toward its normal
 value, and the P2P port is unchanged.
 
@@ -672,11 +684,12 @@ count continue to advance. This is the observable completion state.
 
 ## Rollback and recovery
 
-**From `v2.0.50-elemont` to `v2.0.49-elemont`:** both releases have the same rules and
-database. If v2.0.50 fails on your node, stop it cleanly, put the copy of the
-v2.0.49 binary back, and start it on the **current** datadir. v2.0.49 lacks the RPC and
-transaction pool limits of v2.0.50, so use it only for a short time, and turn `--http`
-and `--ws` off. For a validator, the restart rules at the top of this page apply again.
+**From `v2.0.51-elemont` to `v2.0.50-elemont` or `v2.0.49-elemont`:** these releases have
+the same rules and database. If v2.0.51 fails on your node, stop it cleanly, put the copy of
+your previous binary back, and start it on the **current** datadir. Both older versions lack
+the security fix of v2.0.51, and v2.0.49 also lacks the RPC and transaction pool limits of
+v2.0.50. So use them only for a short time, and turn `--http` and `--ws` off. For a
+validator, the restart rules at the top of this page apply again.
 
 **Never go below `v2.0.49-elemont`, and never restore an older datadir.** The ELEMONT
 rules are persisted, so `v2.0.0-rc.1` diverges, and a validator restored to old state
@@ -684,7 +697,7 @@ can double-sign. The rest of this section is for a node that diverged or has a
 damaged datadir.
 
 Stop the affected node and contact the VinuChain upgrade coordinator. Recovery
-must use `v2.0.50-elemont` plus a verified snapshot from a healthy upgraded
+must use `v2.0.51-elemont` plus a verified snapshot from a healthy upgraded
 peer at the correct activation stage. Neither `v2.0.0-rc.1` nor a pre-seal
 datadir backup is reusable. Unless the coordinator supplies a stage-matched
 recovery artifact, use the published post-seal-5 snapshot and its SHA256 — see
@@ -700,11 +713,30 @@ Also copy `go-opera/emitter/` from the quarantined datadir. It keeps the validat
 from signing over its earlier events. If it is lost, keep validation disabled
 until the network is in a later epoch than the last event that the validator signed
 ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
-Keep validation disabled until version `v2.0.50-elemont`, chain ID `207`,
+Keep validation disabled until version `v2.0.51-elemont`, chain ID `207`,
 advancing height, and a same-height canonical hash all verify and the
 coordinator authorizes emission.
 
 ## Troubleshooting
+
+### Startup refuses the datadir
+
+**Symptom:** after the update to `v2.0.51-elemont`, the node stops at startup with
+`this datadir belongs to the ... network but ...`.
+
+**Cause:** the upgrades recorded in the datadir differ from the history of mainnet. The
+check runs before the node joins the network, so a validator has not emitted anything.
+
+**Correction:** do not delete or change the datadir. Start the old binary again with the
+same flags. Then send the full message, `opera version` and the output of `eth_config`, but
+no keys and no passwords: open an [issue](https://github.com/VinuChain/VinuChain/issues) or
+write to <hello@vinuchain.org>. Wait for an answer before you restore a snapshot. Never
+start a second node with the same validator key.
+
+If the old version also stops or no longer follows the network, follow
+[Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md) from the start.
+
+**Verify:** the node starts, and its block hash matches a public one at the same height.
 
 ### Startup reports missing transaction data or Payback cache warm-up failure
 
@@ -715,7 +747,7 @@ error.
 
 **Correction:** do not repeatedly restart or only flip `TxIndex`. With the
 upgrade coordinator, restore a stage-matched indexed snapshot whose manifest
-meets the recovery requirements above, using `v2.0.50-elemont`.
+meets the recovery requirements above, using `v2.0.51-elemont`.
 
 **Verify:** the known transaction returns block `14551915`, warm-up completes,
 and the node matches a public block hash at the same height.
@@ -730,7 +762,7 @@ genesis under the new binary.
 
 **Correction:** stop the node. Do not resync from the original genesis and do
 not downgrade. Restore a coordinator-approved, stage-matched snapshot on
-`v2.0.50-elemont` using its verified manifest.
+`v2.0.51-elemont` using its verified manifest.
 
 **Verify:** local and public hashes match at the same height before a validator
 is allowed to emit again.
@@ -752,7 +784,7 @@ pre-upgrade level.
 
 ### Rules still show the old flags
 
-**Symptom:** the node is healthy on `v2.0.50-elemont`, but `vc_getRules` still
+**Symptom:** the node is healthy on `v2.0.51-elemont`, but `vc_getRules` still
 shows the pre-upgrade rule set.
 
 **Cause:** the datadir stopped before the ELEMONT seals, or diverged from mainnet.
@@ -770,7 +802,7 @@ restart it or downgrade.
 **Symptom:** startup logs show `backtrace parse failed` and
 `Smartcard socket not found, disabling`.
 
-**Cause:** `v2.0.50-elemont` tries to parse the empty optional backtrace setting,
+**Cause:** `v2.0.51-elemont` tries to parse the empty optional backtrace setting,
 and disables optional smartcard-wallet support when the `pcscd` socket is not
 installed. Neither message affects a validator that uses its normal keystore
 and did not configure `--log.backtrace` or `--backtrace`.
