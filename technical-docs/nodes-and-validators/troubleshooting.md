@@ -110,7 +110,7 @@ Restart them one at a time.
 No check can show that a validator stopped a moment ago. Before **every** stop, make a new agreement with the other operators: no other validator was stopped in the last four minutes, and nobody will stop one until the one you are stopping has passed every check in step 6. If you can't reach all of them, don't stop yours. Ask us: [hello@vinuchain.org](mailto:hello@vinuchain.org).
 {% endhint %}
 
-**On mainnet, ask us before every stop:** [hello@vinuchain.org](mailto:hello@vinuchain.org). It has too many validators to check by hand. Don't stop one until we confirm that it is safe and until when, then follow the numbered steps.
+**On mainnet, ask us before every stop:** [hello@vinuchain.org](mailto:hello@vinuchain.org). It has too many validators to check by hand, so you can't be sure on your own that enough of them would stay online. Don't stop yours until we have answered and agreed a time with you. Then follow the numbered steps.
 
 **On a small network such as testnet, do this check before every stop**, including the first.
 
@@ -128,7 +128,7 @@ No check can show that a validator stopped a moment ago. Before **every** stop, 
 
 1. `ps -eo pid,cmd | grep '[o]pera'` → note each PID and its full command line.
 2. Save the command line and working directory of the one you are restarting: `cat /proc/$PID/cmdline > "$HOME/node-$PID.cmdline.bin"` and `readlink /proc/$PID/cwd`. Keep one file per PID, and check that it isn't empty before you stop the process. Copying a 130-character public key by hand is error-prone.
-3. Check that no other validator was stopped in the last four minutes. On mainnet, also check that you are still within the time we gave you. On other networks, check that `sfcc.currentEpoch()` is still `E` and that no more than 90 seconds have passed since you started the second reading. If any of this fails, don't stop the validator: ask us again on mainnet, or repeat the whole check elsewhere. If it all holds, run `kill -INT $PID`, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
+3. Check that no other validator was stopped in the last four minutes. On mainnet, also check that you are within the time we agreed, and that we haven't told you to wait. On other networks, check that `sfcc.currentEpoch()` is still `E` and that no more than 90 seconds have passed since you started the second reading. If any of this fails, don't stop the validator: ask us again on mainnet, or repeat the whole check elsewhere. If it all holds, run `kill -INT $PID`, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
 4. Wait at least 20 seconds, until the process has exited and the other validators are producing blocks.
 5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`.
 6. Before you touch the next one, confirm all of this. If any check fails or you can't complete it, stop the rollout.
@@ -157,7 +157,7 @@ Check the server log for the cause and fix it. Then run the node in read mode un
 ### **3.2 Migration to a new server** <a href="#migration-to-a-new-server" id="migration-to-a-new-server"></a>
 
 1. Set up a read node on the new server and let it sync to the latest block.
-2. Stop the old node, and check that its process has exited.
+2. [Stop the old node](#how-to-stop-a-node), and check that its process has exited.
 3. Copy `<datadir>/go-opera/emitter/` from the old server. It records the last event that your validator signed, and it keeps the new node from signing over it. If you can't copy it, write down the last epoch that your validator signed in. Do this only after the process has exited, because it can sign until then:
 
    ```bash
@@ -172,6 +172,8 @@ Check the server log for the cause and fix it. Then run the node in read mode un
 Never let the old node run again: it would double-sign, and your validator would be slashed.
 
 ### **3.3 How to stop a node** <a href="#how-to-stop-a-node" id="how-to-stop-a-node"></a>
+
+**Before you stop a validator**, even the only one on its host, do what [§3.0](#id-3.0-multi-opera-safety) asks before every stop.
 
 Find the running process of opera using `ps`, and then `kill` the process by id.
 

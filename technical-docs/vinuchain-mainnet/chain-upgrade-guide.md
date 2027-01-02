@@ -33,14 +33,13 @@ Swap the binary in place and let it sync forward. You only need these steps:
 - `--tracenode=false` now turns tracing off. It used to turn it on. If your command has it
   and the node should keep recording traces, change it to `--tracenode`.
 
-**Validators: restart one at a time**, and only while validators with at least 75% of
-the active stake stay online without yours. The network stops at about two thirds. If
-less than 75% would stay online, or you aren't sure, ask us first:
-[hello@vinuchain.org](mailto:hello@vinuchain.org). After the start, the log shows
+**Validators: restart one at a time, and ask us before every stop:**
+[hello@vinuchain.org](mailto:hello@vinuchain.org). Don't stop yours until we have answered
+and agreed a time with you.
+[Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
+explains why and has the steps for each stop. After the start, the log shows
 `Emitting is paused` for about 5 minutes. Do not restart the node in this time. Then
 check for new `New event emitted` lines with your validator ID.
-[Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
-shows how to check the stake and the events.
 
 The other steps are a record of the 2026-08-29 move from `v2.0.0-rc.1`. Skip any
 check that expects `v2.0.0-rc.1`, which will fail on your node. The **GO** message
@@ -503,7 +502,8 @@ done
 Expected: no `PID` line for the node that you stopped. If it is still there, do not
 continue. Lines of other nodes on this host are fine: the install step replaces the file
 in one move, and they keep running the old version until you restart them. Restart them
-later, one at a time. For them, skip the install step, because the file is already new.
+later, one at a time, and skip the install step, because the file is already new. For
+validators, the rules at the top of this page apply to each one.
 
 `SIGINT` and `SIGTERM` allow LevelDB to close cleanly. Do not use `SIGKILL`; if
 shutdown does not complete, stop the procedure and ask the upgrade coordinator.
