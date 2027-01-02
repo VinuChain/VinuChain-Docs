@@ -104,15 +104,148 @@ If one host runs more than one opera process, treat each one as an **independent
 
 **Never use `pkill opera` on such a host**, or a service that does the same. It stops every validator at once. If together they hold a third or more of the active stake, the network stops producing blocks.
 
-Restart them one at a time. **Before each stop, including the first**, check the current epoch's voting weights in the Opera console with the [SFC loaded](become-a-validator.md#initialize-sfc).
+Restart them one at a time. **Before each stop, including the first**, run the check below. It reads the stakes of the current epoch from the SFC, finds the validators that keep sending new events, and adds up the stake that would stay online without yours. **At least 75%** of the stake of **all** active validators must stay online. The network stops at about two thirds, so don't plan close to that limit.
 
-* Set `var E = sfcc.currentEpoch()` and list the active validator IDs with `sfcc.getEpochValidatorIDs(E)`.
-* Read each ID's weight with `sfcc.getEpochReceivedStake(E, id)`. The `receivedStake` field from `getValidator` can change before those changes count toward consensus.
-* Add the weights of the validators you can confirm are emitting, excluding the one you plan to stop. Continue only if that sum is **at least 75%** of the weight of **all** active validators. The network stops at about two thirds, so don't plan close to that limit. If less than 75% would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). If the epoch changes, repeat the check.
+{% hint style="warning" %}
+The check lists facts and reasons not to stop. It doesn't decide for you, and it can't see a stop in the last two and a half minutes. Before you stop your validator, agree with the other operators that nobody else stopped one in the last three minutes, and that nobody will stop one until yours sends events again.
+{% endhint %}
+
+The script only reads. It sends no transactions and needs no account or password. Save it once on the host shell:
+
+{% code title="Save the stake check" %}
+
+```bash
+cat > "$HOME/stake_check.js" <<'EOF'
+function need(ok, what) { if (!ok) throw new Error(what); }
+function whole(x) { return typeof x === "number" && isFinite(x) && x > 0 && Math.floor(x) === x; }
+function isHash(x) { return typeof x === "string" && /^0x[0-9a-f]{64}$/.test(x) && !/^0x0+$/.test(x); }
+function nanos() { return Date.now() * 1e6; }
+// The network's newest event shows if this computer's clock is wrong.
+function checkClock(newest, now) {
+  need(newest <= now + 2e9 && newest > now - 40e9, "the newest event is " + ((now - newest) / 1e9).toFixed(0) + " s old: " +
+    "take a new first reading, and check this computer's clock if it happens again");
+}
+function checkClockAgain() {
+  var times = dag.getHeads("pending").map(function (id) { return dag.getEvent(id).creationTime; });
+  need(times.every(whole), "could not read the newest events");
+  checkClock(Math.max.apply(null, times), nanos());
+}
+
+// One reading: the latest block, and each validator's events of the last two minutes in the current epoch.
+function readNetwork() {
+  var start = nanos(), n = vc.blockNumber, block = vc.getBlock(n), todo = dag.getHeads("pending"), read = nanos();
+  var events = {}, ids = {}, by = {}, forked = {}, epoch = 0, newest = 0;
+  need(whole(n) && block.number === n && isHash(block.hash) && whole(block.timestamp), "could not read the latest block");
+  need(start - block.timestamp * 1e9 < 300e9, "the latest block is over five minutes old: is this node in sync?");
+  need(block.timestamp * 1e9 <= read + 2e9, "the latest block is in the future: check this computer's clock");
+  need(Array.isArray(todo) && todo.length, "could not read the newest events");
+  while (todo.length) {
+    var id = todo.pop();
+    if (events[id]) continue;
+    var e = dag.getEvent(id);
+    epoch = epoch || e.epoch;
+    need(isHash(id) && e.id === id && e.epoch === epoch && [epoch, e.creator, e.seq, e.lamport, e.creationTime].every(whole) &&
+      parseInt(id.slice(2, 10), 16) === epoch && parseInt(id.slice(10, 18), 16) === e.lamport && Array.isArray(e.parents) && start - e.creationTime < 86400e9,
+      "could not read event " + id);
+    events[id] = e;
+    newest = Math.max(newest, e.creationTime);
+    var slot = e.creator + ":" + e.seq;
+    if (ids[slot]) forked[e.creator] = true;
+    ids[slot] = id;
+    if (!by[e.creator] || e.seq > by[e.creator].seq) by[e.creator] = {seq: e.seq, time: e.creationTime};
+    if (start - e.creationTime < 120e9) todo = todo.concat(e.parents);
+  }
+  // An event's first parent is the same validator's previous event.
+  Object.keys(events).forEach(function (id) {
+    var e = events[id], p = events[e.parents[0]];
+    need(e.seq === 1 || start - e.creationTime >= 120e9 || (p && p.creator === e.creator && p.seq === e.seq - 1 && p.creationTime < e.creationTime),
+      "event " + id + " does not fit its parent");
+  });
+  checkClock(newest, read);
+  return {start: start, read: read, end: nanos(), block: block, epoch: epoch, ids: ids, by: by, forked: forked};
+}
+
+function firstReading() {
+  var r = readNetwork();
+  console.log("On another node, vc.getBlock(" + r.block.number + ").hash must be " + r.block.hash);
+  return r;
+}
+
+// first: a firstReading() result from 2 to 10 minutes ago. stop: the ID you plan to stop.
+// offline: a list of other IDs that are stopped, paused or about to stop.
+function checkStop(first, stop, offline) {
+  offline = offline === undefined ? [] : offline;
+  need(Array.isArray(offline) && [stop].concat(offline).every(whole), "use IDs, for example checkStop(first, 12) or checkStop(first, 12, [18, 20])");
+  var E = sfcc.currentEpoch.call(), ids = sfcc.getEpochValidatorIDs.call(E).map(Number);
+  need(ids.every(function (v, i) { return whole(v) && ids.indexOf(v) === i; }), "could not read the validator list");
+  need(ids.indexOf(stop) >= 0, "validator " + stop + " is not active");
+  var stakes = ids.map(function (v) { return sfcc.getEpochReceivedStake.call(E, v); }), total = sfcc.getEpochSnapshot.call(E)[5];
+  var last = readNetwork(), again = vc.getBlock(first.block.number), same = sfcc.currentEpoch.call().eq(E);
+  checkClockAgain();
+  var now = nanos(), gap = last.start - first.end, early = gap < 120e9, forked = {}, sum = web3.toBigNumber(0), online = sum, oldest = Infinity, lines = [], reasons = [];
+  need(first.start <= first.read && first.read <= first.end && gap >= 0 && last.start <= last.read && last.read <= last.end && last.end <= now, "the clock changed");
+  Object.keys(first.ids).forEach(function (slot) { if (last.ids[slot] && last.ids[slot] !== first.ids[slot]) forked[slot.split(":")[0]] = true; });
+  ids.forEach(function (v, i) {
+    need(stakes[i].gt(0), "could not read the stake of validator " + v);
+    var a = first.by[v], b = last.by[v];
+    var state = v === stop ? "left out of the sum" : offline.indexOf(v) >= 0 ? "left out of the sum, offline" : forked[v] || first.forked[v] || last.forked[v] ? "forked" :
+      !a || !b ? "no recent event" : b.seq <= a.seq ? "no new event" : last.read - b.time >= 75e9 ? "event too old" : "sending events";
+    sum = sum.plus(stakes[i]);
+    if (state === "sending events") { online = online.plus(stakes[i]); oldest = Math.min(oldest, b.time); }
+    lines.push("validator " + v + ": " + state + (b ? ", newest event " + Math.max(0, (now - b.time) / 1e9).toFixed(0) + " s ago" : ""));
+  });
+  need(again.number === first.block.number && isHash(again.hash), "could not read block " + first.block.number + " again");
+  need(sum.eq(total), "the stakes do not add up to the epoch's total");
+  offline.forEach(function (v) { if (ids.indexOf(v) < 0) lines.push("validator " + v + ": not active, ignored"); });
+  if (early) reasons.push("the first reading is less than two minutes old: wait, then run this check again");
+  if (gap > 600e9) reasons.push("the first reading is more than ten minutes old: take a new one");
+  if (!same || first.epoch !== last.epoch || !E.eq(last.epoch)) reasons.push("the epoch changed: take a new first reading");
+  if (again.hash !== first.block.hash) reasons.push("this node's chain changed");
+  if (!early && last.block.number <= first.block.number) reasons.push("this node has no new block");
+  if (!(now - oldest < 120e9)) reasons.push("the check was too slow: use a closer node and take a new first reading");
+  if (!early && !online.times(4).gte(total.times(3)))
+    reasons.push("only " + online.times(100).div(total).toFixed(2) + "% of the stake was sending events without it, and at least 75% is needed");
+  var until = new Date((oldest + 150e9) / 1e6);
+  var result = reasons.length ? "DO NOT STOP validator " + stop + ": " + reasons.join("; ") :
+    "Without validator " + stop + ", " + online.times(100).div(total).toFixed(2) + "% of the stake was sending events. At least 75% is needed. " +
+    "This check can't see a stop in the last two and a half minutes. Before you stop the validator, the block hash must match on another node, " +
+    "the other operators must agree, and sfcc.currentEpoch() must still be " + E + ". " +
+    "This result expires at " + until.toISOString().slice(0, 19).replace("T", " ") + " UTC. Do not stop the validator after that.";
+  console.log(result + "\n" + lines.join("\n"));
+  return result;
+}
+EOF
+```
+
+{% endcode %}
+
+**Prepare.** Do steps 1 and 2 below first, because the result of the check is valid for only about a minute. Use a synced node that isn't one of the validators you count on, on a computer where `timedatectl` shows `System clock synchronized: yes`. A node on the same computer is best, because a slow connection can make the check fail. If you have no such node, use the public RPC: `./opera attach https://rpc.vinuchain.org` (testnet: `https://testnet-rpc.vinuchain.org`).
+
+**Take a first reading.** In the Opera console of that node, load the [SFC](become-a-validator.md#initialize-sfc) and the script:
+
+```
+loadScript("/home/YOUR_USER/sfc_console.js")
+loadScript("/home/YOUR_USER/stake_check.js")
+var first = firstReading()
+```
+
+It prints a block number and hash. Run the `vc.getBlock` command that it shows on a second node that isn't yours, for example the public RPC. If you already use the public RPC, run it on your own node. If the hashes differ, don't stop the validator, because one of the nodes is on the wrong chain.
+
+**Run the check** at least two minutes later, but not more than ten, with the ID of the validator you plan to stop:
+
+```
+checkStop(first, 12)
+```
+
+If you know of other validators that are stopped, paused or about to stop, list them too: `checkStop(first, 12, [18, 20])`.
+
+* `DO NOT STOP`: don't stop the validator. The answer lists every reason. If less than 75% would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org).
+* A percentage and an expiry time: the script found no reason against the stop, but it can't decide. If the hashes matched and the other operators agreed, go to step 3 at once, **before** the result expires.
+* An error, or anything else: don't stop the validator. Take a new first reading, and ask us if it happens again.
 
 1. `ps -eo pid,cmd | grep '[o]pera'` → note each PID and its full command line.
 2. Save the command line and working directory of the one you are restarting: `cat /proc/$PID/cmdline > "$HOME/node-$PID.cmdline.bin"` and `readlink /proc/$PID/cwd`. Keep one file per PID, and check that it isn't empty before you stop the process. Copying a 130-character public key by hand is error-prone.
-3. `kill -INT $PID`, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
+3. Check that `$PID` is the validator you ran the check for. Then check that `sfcc.currentEpoch()` still shows the epoch from the result, and that `date -u` shows a time **before** the result expires. If not, take a new first reading and run the check again. If all of this is right, run `kill -INT $PID` at once, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
 4. Wait at least 20 seconds, until the process has exited and the other validators are producing blocks.
 5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`.
 6. Before you touch the next one, confirm all of this. If any check fails or you can't complete it, stop the rollout.
