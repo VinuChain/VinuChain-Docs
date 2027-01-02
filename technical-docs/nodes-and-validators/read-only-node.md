@@ -170,7 +170,8 @@ before the download:
 **Check for the file `chaindata/unfinished`.** A first start from genesis that was
 interrupted leaves it behind. If it sits next to chain data that you want to keep, such as
 a restored snapshot, don't start the node on that folder and don't delete the file: the
-next start can remove all of `chaindata`. Keep the whole folder as it is and ask us first:
+next start can remove all of `chaindata`
+([#174](https://github.com/VinuChain/VinuChain/issues/174)). Keep the whole folder as it is and ask us first:
 [hello@vinuchain.org](mailto:hello@vinuchain.org).
 {% endhint %}
 
