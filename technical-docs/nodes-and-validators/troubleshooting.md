@@ -6,7 +6,7 @@
 - **Validator offline >1,000 epochs cannot rejoin** → upgrade to v2.0.51-elemont. The `validatePeerProgress` drift cap that caused this was removed in v2.0.8 (see [§8.2](#id-8-2)). If the peer count then stays at 1, see [Chain Upgrade Guide → stuck peercount](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer).
 - **`WARN Incoming event rejected ... err="wrong event epoch hash"`** → resync from any published testnet genesis **does not work** on current binary rules because every one predates the sealed `SfcV2Patch10` activation. Restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) — see [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash) for the recovery procedure.
 
-The current public snapshot, with its address and checksum, is in the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). It leaves out `nodekey`, `keystore/` and `static-nodes.json`, so extract it into a new folder and copy those files back from the old datadir.
+The current public snapshot, with its address and checksum, is in the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). It leaves out `nodekey`, `keystore/` and `static-nodes.json`, so extract it into a new folder and copy those files back from the old datadir ([step 5 of the recovery procedure](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash)).
 {% endhint %}
 
 ## 1. Supported go-opera version <a href="#id-1.-current-version-of-go-opera" id="id-1.-current-version-of-go-opera"></a>
@@ -206,7 +206,7 @@ If your node is in dirty state (it may happen occasionally), do a fresh resync a
 * Rebuild the current binary: `cd VinuChain && git fetch --tags && git checkout v2.0.51-elemont && make opera` (requires Go 1.26.12+). On a new machine, run `git clone https://github.com/VinuChain/VinuChain.git` first.
 * Bootstrap the datadir again — see [Read-Only Node → Bootstrap the Chain Data](read-only-node.md). A fresh datadir cannot be replayed from an old genesis file on either network, and starting opera on an empty datadir with no bootstrap fails with `Failed to make engine: missing --genesis flag for an empty datadir`.
 * Put the backed-up files back in the same places in the new datadir, replacing any `go-opera/emitter/` that came with a snapshot. Even with your own `go-opera/emitter/`, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3).
-* Run your node again in read mode
+* Run your node again in read mode: without the `--validator.*` flags, and [check your `--config` file](../vinuchain-mainnet/snapshot-recovery.md#step-7-start-without-validator-flags) too
 
 ### **4.2 Slow syncing** <a href="#id-4.2-slow-syncing" id="id-4.2-slow-syncing"></a>
 
@@ -406,7 +406,7 @@ Anything `>= v2.0.8-elemont` clears the drift-cap lockout; `v2.0.51-elemont` is 
 
 #### Bring it up as a read node and confirm it re-peers
 
-Start **without** the validator flags first and let it catch up. `--nat extip` is effectively required — without it your node advertises `127.0.0.1` and stalls at `net.peerCount == 1` (see [Stuck at net.peerCount == 1](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer)). The commands below listen on port 5050. If your firewall opens another port, such as 3000, add `--port 3000` to both:
+Start **without** the validator flags first ([check your `--config` file](../vinuchain-mainnet/snapshot-recovery.md#step-7-start-without-validator-flags) too) and let it catch up. `--nat extip` is effectively required — without it your node advertises `127.0.0.1` and stalls at `net.peerCount == 1` (see [Stuck at net.peerCount == 1](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer)). The commands below listen on port 5050. If your firewall opens another port, such as 3000, add `--port 3000` to both:
 
 ```bash
 cd $HOME/vinuchain-upgrade/build

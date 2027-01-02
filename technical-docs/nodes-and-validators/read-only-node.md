@@ -158,17 +158,21 @@ before the download:
    ```
 
 3. If you keep a wallet or the node's identity in the old folder, copy them back after you
-   extract the snapshot and before the first start:
+   extract the snapshot and before the first start. Run this from `VinuChain/` too. Leave
+   out a line if the old folder doesn't have that file:
 
    ```bash
-   (validator)$ cp -a build/datadir.old.<DATE>/keystore build/datadir/
-   (validator)$ mkdir -p build/datadir/go-opera
-   (validator)$ cp -a build/datadir.old.<DATE>/go-opera/nodekey build/datadir/go-opera/
+   (validator)$ mkdir -p build/datadir/go-opera \
+       && cp -a build/datadir.old.<DATE>/keystore build/datadir/ \
+       && cp -a build/datadir.old.<DATE>/go-opera/nodekey build/datadir/go-opera/ \
+       && echo 'COPY FINISHED'
    ```
+
+   Don't start the node unless this prints `COPY FINISHED`.
 
 {% hint style="warning" %}
 **Check for the file `chaindata/unfinished`.** A first start from genesis that was
-interrupted leaves it behind. If it sits next to chain data that you want to keep, such as
+interrupted can leave it behind. If it sits next to chain data that you want to keep, such as
 a restored snapshot, don't start the node on that folder and don't delete the file: the
 next start can remove all of `chaindata`
 ([#174](https://github.com/VinuChain/VinuChain/issues/174)). Keep the whole folder as it is and ask us first:
@@ -196,10 +200,14 @@ SHA256: `969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31` (tip 
 
 ```bash
 # download, verify, extract  (needs zstd)
-(validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst \
+(validator)$ [ ! -e build/datadir ] \
+    && curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst \
     && echo "969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31  mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst" | sha256sum -c - \
-    && cd build && tar -I zstd -xf ../mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
+    && tar -I zstd -C build -xf mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst \
+    && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
+
+It stops if `build/datadir` already exists. Don't start the node unless it prints `BLOCK PASSED`.
 
 {% hint style="warning" %}
 **Do not bootstrap current mainnet from the 2024 genesis file.** It pre-dates every ELEMONT-era upgrade flag. A fresh replay seals those flags at different blocks than the live chain did, so the node computes a different epoch-state hash and rejects current-tip events with `err="wrong event epoch hash"`. From `v2.0.51-elemont`, opera refuses the 2024 files for a new installation. The snapshot above, and the regenerated genesis below, were both produced after all five activation seals (2026-08-29/30); they are the only valid mainnet bootstraps. The older mainnet genesis files remain archival only.

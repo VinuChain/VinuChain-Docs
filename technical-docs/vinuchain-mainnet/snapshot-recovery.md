@@ -197,18 +197,23 @@ check it for [`chaindata/unfinished`](../nodes-and-validators/read-only-node.md#
 ```bash
 DD="<your datadir>"                     # full path, e.g. /home/ubuntu/.opera
 DD="${DD%/}"
-mv "$DD" "${DD}.diverged.$(date -u +%Y%m%dT%H%M%SZ)" \
-  && tar -I zstd -xf "$F" -C "$(dirname "$DD")"
+NOW=$(date -u +%Y%m%dT%H%M%SZ)
+NEW="$DD.new.$NOW"
+mkdir "$NEW" \
+  && tar -I zstd -xf "$F" -C "$NEW" \
+  && [ -d "$NEW/datadir/chaindata" ] \
+  && [ ! -e "$NEW/datadir/chaindata/unfinished" ] \
+  && mv "$DD" "$DD.diverged.$NOW" \
+  && mv -T "$NEW/datadir" "$DD" \
+  && rmdir "$NEW" \
+  && du -sh "$DD" \
+  && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
-The archive expands to a `datadir/` directory. Rename or move it so it matches the path
-your launch command expects:
-
-```bash
-ls "$(dirname "$DD")"                   # you should see: datadir
-mv "$(dirname "$DD")/datadir" "$DD"     # only if your datadir has a different name
-du -sh "$DD"                            # expect ~110 GB
-```
+The archive holds a `datadir/` directory. The block extracts it into a new folder next to
+your datadir, and swaps the two only if the extraction worked. Expect about 110 GB and
+`BLOCK PASSED`. If it prints `STOPPED`, don't start the node. Your old datadir is either
+still in place or at the `.diverged` path.
 
 ## Step 6 — Put your identity back
 
@@ -241,6 +246,16 @@ OPERA=<absolute path of the opera binary that your node runs>
 
 Keep every other flag exactly as it was — same datadir, same ports.
 
+If you start opera with `--config`, that file can also turn validation on. Use a copy of it
+without the sections `[Emitter.Validator]` and `[Emitter.Validator.PubKey]`. Before the
+start, check the flags that you are going to use:
+
+```bash
+<OPERA> <your flags> dumpconfig | grep -A 5 '^\[Emitter.Validator\]'
+```
+
+It must print `ID = 0` and `Raw = []`. If not, don't start the node.
+
 ## Step 8 — Confirm you are on the canonical chain
 
 All four must hold before you go further.
@@ -272,7 +287,7 @@ re-enable validation.
 Only once step 8 passes **and** the network's current epoch is **later than the epoch you
 wrote down in step 1**. The same epoch is not enough.
 
-Stop the node cleanly, add your `--validator.*` flags back, and start it again.
+Stop the node cleanly, add your `--validator.*` flags or your usual `--config` file back, and start it again.
 
 Expect roughly five minutes of:
 

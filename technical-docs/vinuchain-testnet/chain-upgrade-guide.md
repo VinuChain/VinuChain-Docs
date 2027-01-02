@@ -91,8 +91,8 @@ git checkout v2.0.51-elemont
 git rev-parse HEAD
 # Expected: 3c2a530057298a43b17d473fe438b138ee52e50d
 # Keep the previous binary for a rollback.
-if [ -e build/opera ]; then cp -a build/opera "build/opera.old.$(date -u +%Y%m%dT%H%M%SZ)"; fi
-make opera
+{ [ ! -e build/opera ] || cp -a build/opera "build/opera.old.$(date -u +%Y%m%dT%H%M%SZ)"; } \
+  && make opera
 # Binary is at $HOME/vinuchain-upgrade/build/opera
 ```
 
@@ -324,9 +324,9 @@ Find the binary that the service runs, then install the new one at that path:
 ```bash
 systemctl show opera -p ExecStart
 # Keep the previous binary for a rollback. If the service runs the file in
-# vinuchain-upgrade/build, skip the next two commands: the new one is already there.
-sudo cp -a <EXECSTART_PATH> "<EXECSTART_PATH>.old.$(date -u +%Y%m%dT%H%M%SZ)"
-sudo install -m 0755 $HOME/vinuchain-upgrade/build/opera <EXECSTART_PATH>
+# vinuchain-upgrade/build, skip the next command: the new one is already there.
+sudo cp -a <EXECSTART_PATH> "<EXECSTART_PATH>.old.$(date -u +%Y%m%dT%H%M%SZ)" \
+  && sudo install -m 0755 $HOME/vinuchain-upgrade/build/opera <EXECSTART_PATH>
 <EXECSTART_PATH> version
 # Expected: Version: 2.0.51-elemont
 ```
@@ -575,7 +575,12 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 
 **Recovery procedure (testnet) — chaindata snapshot:**
 
-1. Stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host.
+1. Stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host. If a script or a supervisor starts opera again on its own, turn that off first. Then wait until the process has ended, which can take up to 15 minutes. Don't copy or move anything before this prints `stopped`:
+
+   ```bash
+   ps -p <PID> -o pid=,args= || echo "stopped"
+   ```
+
 2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before you change anything. These are your validator key material — losing them means losing validator identity on-chain. On a validator, also copy `<datadir>/go-opera/emitter/`, after opera has stopped. It records the last event that your validator signed. Without it, a restored validator can sign a second event with the same sequence number in the same epoch. That is a doublesign, and it permanently deactivates the validator. Even with these files, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 3. Move the old datadir aside and create a new, empty one. Use the full path of the datadir. Keep the old folder until the node is in sync. Until then the disk needs about 4 GB free for the new folder and the download, on top of the free space that the node needs to run. If that doesn't fit, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). Never delete the emitter or key files to make room. If you already put chain data into an existing folder, first check it for [`chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir).
 
@@ -583,7 +588,12 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    DD="<datadir>"
    DD="${DD%/}"
    OLD="$DD.old.$(date -u +%Y%m%dT%H%M%SZ)"
-   mv "$DD" "$OLD" && mkdir -p "$DD" && echo "old datadir: $OLD"
+   case "$DD" in /*) true;; *) false;; esac \
+     && [ ! -e "$OLD" ] \
+     && mv "$DD" "$OLD" \
+     && mkdir "$DD" \
+     && echo "old datadir: $OLD" \
+     || echo 'STOPPED: a check failed, do not continue'
    ```
 
 4. Download the latest post-seal testnet snapshot and extract it into the new datadir (the tar is written with relative paths, so extract at the datadir root; published tarballs leave out `nodekey`, `keystore/`, `opera.ipc`, `static-nodes.json` and `trusted-nodes.json`; `--exclude` leaves out any emitter file, so that only yours is used). Always use the latest snapshot — older objects may be removed and must not be reused after a newer fork seal.
@@ -593,11 +603,15 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    SNAPSHOT_URL="https://vinu-blockchain-genesis.s3.amazonaws.com/chaindata-snapshots/testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz"
    # the checksum line must print: OK
    cd "$DD" \
+     && [ -z "$(ls -A)" ] \
      && curl -fLO "$SNAPSHOT_URL" \
      && echo "56fb6ed4ca88f4fe202444180036b1a5920560d1879110716d6ae74befa2409d  ${SNAPSHOT_URL##*/}" | sha256sum -c - \
      && tar -xzf "${SNAPSHOT_URL##*/}" --exclude='go-opera/emitter' \
-     && rm "${SNAPSHOT_URL##*/}"
+     && rm "${SNAPSHOT_URL##*/}" \
+     && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
    ```
+
+   It stops if the folder isn't empty. Don't start the node unless it prints `BLOCK PASSED`. To try again after a failed download or extraction, run `mv "$DD" "$DD.failed.$(date -u +%Y%m%dT%H%M%SZ)" && mkdir "$DD"`, and then this block again. Keep the path of the old datadir from step 3: step 5 needs that one.
 
    **Sanity-check the extraction before restarting opera.** Every snapshot published from 2026-04-24 onwards (including this one) includes a `SNAPSHOT_INFO.txt` at the tarball root, so it lands in your datadir automatically on extraction. Read it before starting opera:
 
@@ -605,7 +619,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    cat <datadir>/SNAPSHOT_INFO.txt
    ```
 
-   The file lists the network, snapshot timestamp, binary version, tip block, tip epoch, and the full set of sealed upgrade flags. The tip block listed there is the minimum block number your first `New block` log line should show after restart. If `cat` returns nothing, the tarball did not extract correctly — do not start opera; re-extract at the datadir root.
+   The file lists the network, snapshot timestamp, binary version, tip block, tip epoch, and the full set of sealed upgrade flags. The tip block listed there is the minimum block number your first `New block` log line should show after restart. If `cat` returns nothing, the tarball did not extract correctly — do not start opera. Try step 4 again with a new empty folder, as described above.
 
    The current object name is published in this guide (above) and in the
    GitHub release notes for the matching tag — those are the source of truth.
@@ -621,10 +635,16 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 
    ```bash
    (
+   VALIDATOR=yes   # "no" only for a node that never validated
    DD="<datadir>"
    OLD="<old datadir>"
    if [ ! -d "$DD/chaindata" ]; then echo "STOPPED: no chaindata in $DD"; exit 1; fi
    if [ ! -d "$OLD" ]; then echo "STOPPED: $OLD not found"; exit 1; fi
+   if [ "$VALIDATOR" != no ]; then
+     for f in keystore go-opera/nodekey go-opera/emitter; do
+       if [ ! -e "$OLD/$f" ]; then echo "STOPPED: a validator needs $OLD/$f"; exit 1; fi
+     done
+   fi
    mkdir -p "$DD/go-opera" || exit 1
    for f in keystore go-opera/nodekey go-opera/emitter go-opera/static-nodes.json go-opera/trusted-nodes.json; do
      if [ ! -e "$OLD/$f" ]; then echo "not found: $f"; continue; fi
@@ -635,10 +655,10 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    )
    ```
 
-   Don't start the node unless this prints `COPY FINISHED`. If it prints `STOPPED` or `FAILED`, nothing in the old folder has changed: ask us before you go on. On a validator, it must not print `not found` for `keystore`, `go-opera/nodekey` or `go-opera/emitter`. If it does, don't start the node. Look for the file in your backup from step 2, or ask us. Without the emitter files, a validator can doublesign.
+   Don't start the node unless this prints `COPY FINISHED`. If it prints `STOPPED` or `FAILED`, nothing in the old folder has changed. If a validator's file is missing, look for it in your backup from step 2. Otherwise ask us before you go on. Without the emitter files, a validator can doublesign.
 
 6. Ensure `--nat extip:<your_public_ip>` is set and `<datadir>/go-opera/static-nodes.json` contains the canonical bootnode list from the [Start your node](#start-your-node) section.
-7. Restart opera. **Validators: start without the `--validator.*` options.** Add them only when the node is in sync and the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3). The node resumes from the snapshot's tip and syncs forward. Expect `New DAG summary age=<few seconds>` within 1-2 minutes of restart.
+7. Restart opera. **Validators: start without the `--validator.*` options.** If you start opera with `--config`, that file can also turn validation on: use a copy without the sections `[Emitter.Validator]` and `[Emitter.Validator.PubKey]`, and [check the result before the start](../vinuchain-mainnet/snapshot-recovery.md#step-7-start-without-validator-flags). Turn validation on again only when the node is in sync and the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3). The node resumes from the snapshot's tip and syncs forward. Expect `New DAG summary age=<few seconds>` within 1-2 minutes of restart.
 
 **Restoring your own RPC node from your own validator.** If no fresh public snapshot exists after a new seal, copy the chain data of a validator you run instead of replaying an old tarball. Stop only one validator of the network at a time, and only if validators with at least 75% of the total stake stay online without yours. If less would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). Stop the validator cleanly, archive only its active `<validator-datadir>/chaindata` directory, restart it, verify the archive checksum on the RPC node, then stop the RPC node and move its datadir aside as in step 3. Extract the archive into the new datadir, and copy the RPC node's own `go-opera/nodekey`, static and trusted nodes, and its `keystore/` if it has one, back from its old datadir. Never copy a validator key or `go-opera/emitter/` from the validator.
 
