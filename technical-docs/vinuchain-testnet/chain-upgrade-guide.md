@@ -155,7 +155,7 @@ docker run --rm --entrypoint opera <NEW_IMAGE> version
 
 ### Stop your node
 
-**Validators: restart one at a time**, and only while validators with at least 75% of the active stake stay online without yours. The network stops at about two thirds. If less than 75% would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety) shows how to check it.
+**Validators: restart one at a time. Before every stop, agree with the other operators and do the check in [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety).** First finish everything on this page that comes before the stop, because the check is only good for 90 seconds.
 
 **Check your launch command for `--tracenode=false`.** From v2.0.51 it turns tracing off. It used to turn it on. If the node should keep recording traces, change it to `--tracenode` before you start the new binary.
 
@@ -474,7 +474,7 @@ The testnet has sealed everything through `SfcV2Patch10`, so do not go below v2.
 
 **After the `SfcV2Patch10` seal, no published genesis is a valid fresh-install bootstrap.** Every testnet genesis preset — including the 2026-07-11 one — pre-dates the Patch10 activation, so replaying it under `v2.0.47-elemont` or newer stages Patch10 at a local seal the live chain never performed and diverges with `wrong event epoch hash`. The binary refuses those presets for fresh installs and points at the current snapshot instead. Until a post-Patch10 genesis is regenerated, **fresh installs restore from the snapshot**.
 
-1. Stop the node (clean shutdown).
+1. Stop the node (clean shutdown). For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first.
 2. On testnet, replace `opera` with `v2.0.50-elemont`, `v2.0.49-elemont`, `v2.0.48-elemont` or `v2.0.47-elemont`, never anything older. On mainnet, do not go below `v2.0.49-elemont`. All of them lack the security fix of v2.0.51, and those before v2.0.50 also lack its RPC and transaction pool limits, so go back only for a short time, and turn `--http` and `--ws` off.
 3. Start the node.
 
@@ -575,7 +575,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 
 **Recovery procedure (testnet) — chaindata snapshot:**
 
-1. Find the PID of this node with `pgrep -af opera` and write it down. Then stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host. If a script or a supervisor starts opera again on its own, turn that off first. Then wait until the process has ended, which can take up to 15 minutes. Don't copy or move anything before this prints `stopped`:
+1. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. Find the PID of this node with `pgrep -af opera` and write it down. Then stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host. If a script or a supervisor starts opera again on its own, turn that off first. Then wait until the process has ended, which can take up to 15 minutes. Don't copy or move anything before this prints `stopped`:
 
    ```bash
    ps -p <PID> -o pid=,args= || echo "stopped"
@@ -679,7 +679,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 6. Ensure `--nat extip:<your_public_ip>` is set and `<datadir>/go-opera/static-nodes.json` contains the canonical bootnode list from the [Start your node](#start-your-node) section.
 7. First [check for `chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir) in the new datadir. **Validators: remove the `--validator.*` options.** If you start opera with `--config`, that file can also turn validation on: use a copy without the sections `[Emitter.Validator]` and `[Emitter.Validator.PubKey]`, and [check the result before the start](../vinuchain-mainnet/snapshot-recovery.md#step-7-start-without-validator-flags). Then start opera. The node resumes from the snapshot's tip and syncs forward. Expect `New DAG summary age=<few seconds>` within 1-2 minutes of restart. Turn validation on again only when the node is in sync and the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 
-**Restoring your own RPC node from your own validator.** If no fresh public snapshot exists after a new seal, copy the chain data of a validator you run instead of replaying an old tarball. Stop only one validator of the network at a time, and only if validators with at least 75% of the total stake stay online without yours. If less would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). Stop the validator cleanly, archive only its active `<validator-datadir>/chaindata` directory, restart it, verify the archive checksum on the RPC node, then stop the RPC node and move its datadir aside as in step 3. Extract the archive into the new datadir, and copy the RPC node's own `go-opera/nodekey`, static and trusted nodes, and its `keystore/` if it has one, back from its old datadir. Never copy a validator key or `go-opera/emitter/` from the validator.
+**Restoring your own RPC node from your own validator.** If no fresh public snapshot exists after a new seal, copy the chain data of a validator you run instead of replaying an old tarball. Before you stop it, agree with the other operators and do the check in [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety). Stop the validator cleanly, archive only its active `<validator-datadir>/chaindata` directory, restart it, verify the archive checksum on the RPC node, then stop the RPC node and move its datadir aside as in step 3. Extract the archive into the new datadir, and copy the RPC node's own `go-opera/nodekey`, static and trusted nodes, and its `keystore/` if it has one, back from its old datadir. Never copy a validator key or `go-opera/emitter/` from the validator.
 
 ### Stuck at `net.peerCount == 1` with one stale peer
 
@@ -688,7 +688,7 @@ Symptom: `admin.peers` shows exactly one peer on a prior opera version, frozen a
 This almost always means your enode record is advertising `127.0.0.1` (no peers outside that one random discovery hit can dial you back). Fix:
 
 1. Confirm the startup log line `New local node record  ... ip=…` — if `ip=127.0.0.1`, `--nat extip` is missing.
-2. Stop opera, add `--nat extip:<your_public_ipv4>` to the launch command, ensure `static-nodes.json` lists the canonical testnet bootnodes (see the [Start your node](#start-your-node) section), and restart.
+2. Stop opera (for a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first), add `--nat extip:<your_public_ipv4>` to the launch command, ensure `static-nodes.json` lists the canonical testnet bootnodes (see the [Start your node](#start-your-node) section), and restart.
 3. Within a few minutes `net.peerCount` should be 4+ and `age` on `New DAG summary` lines should drop into the second / millisecond range.
 
 If the peer count stays stuck at 1 after fixing `--nat`, check your host firewall / cloud security group: TCP and UDP on your `--port` (default 5050) must be open to `0.0.0.0/0`.

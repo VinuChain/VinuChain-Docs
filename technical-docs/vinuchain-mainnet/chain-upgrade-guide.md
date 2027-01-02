@@ -37,7 +37,10 @@ Swap the binary in place and let it sync forward. You only need these steps:
 [hello@vinuchain.org](mailto:hello@vinuchain.org). Don't stop yours until we have answered
 and agreed a time with you.
 [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
-explains why and has the steps for each stop. After the start, the log shows
+explains why, and lists what to check just before each stop (step 3) and after each start
+(step 6). Use the commands on this page to stop and start the node. If a step tells you to
+stop because your node has left the network's chain, stop it at once and then tell us.
+After the start, the log shows
 `Emitting is paused` for about 5 minutes. Do not restart the node in this time. Then
 check for new `New event emitted` lines with your validator ID.
 

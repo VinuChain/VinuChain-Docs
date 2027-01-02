@@ -95,6 +95,8 @@ If the path ends in ` (deleted)`, the file was replaced while the node ran: leav
 ending out. If the node is already stopped, take the path from your launch command. For
 `./opera`, add the directory that the command runs in.
 
+For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first.
+
 Then stop this node only. Do not use `pkill` or `killall`: they stop every opera process on
 the host.
 
