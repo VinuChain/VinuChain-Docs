@@ -17,7 +17,7 @@ The current node release is **v2.0.51-elemont** on both mainnet and testnet. Bui
 
 ### **1.0 Pre-flight checklist** <a href="#id-1.0-pre-flight-checklist" id="id-1.0-pre-flight-checklist"></a>
 
-Before restarting opera — whether after a crash, after a binary swap, or during a planned maintenance window — verify the host has adequate headroom.
+Before restarting opera — whether after a crash, after a binary swap, or during a planned maintenance window — verify the host has adequate headroom. Before you stop a running validator, read [How to stop a node](#how-to-stop-a-node).
 
 * `df -h /home` → **≥ 20 GiB free**. Opera's built-in watchdog gracefully shuts the node down at `available=<8 GiB` to prevent LevelDB corruption. A restart triggers compactions that consume roughly 1.5-2 GiB in the first 2-3 minutes (allocating scratch equal to the compacted tier). If you start with <10 GiB free, you may see `ERROR Low disk space. Gracefully shutting down Vinu to prevent database corruption.` within minutes of startup and have to clean up before retry.
 * `free -h` → swap not saturated. Swap thrash makes LevelDB open extremely slow and can tip a borderline-healthy restart into OOM.
@@ -102,7 +102,7 @@ Note that
 
 If one host runs more than one opera process, treat each one as an **independent node**.
 
-**Never use `pkill opera` on such a host**, or a service that does the same. It stops every validator at once. If together they hold a third or more of the active stake, the network stops producing blocks.
+**Never use `pkill opera` on such a host**, or a service that does the same, and don't reboot or shut down the host while more than one validator runs on it. All of these stop every validator at once. If together they hold a third or more of the active stake, the network stops producing blocks.
 
 Restart them one at a time.
 
@@ -177,7 +177,7 @@ Never let the old node run again: it would double-sign, and your validator would
 
 * **You think that your node has left the network's chain**, for example because it logs `wrong event epoch hash`, stops advancing, or shows another block than a second node. Don't stop it at once: a healthy node can show the same signs when other nodes have the problem, so many operators could stop together. On mainnet, [ask us](mailto:hello@vinuchain.org) at once and say that it is urgent. On other networks, you can stop it after the full §3.0 check and agreement, done from another node that is in sync. If you can't complete that, ask us. When you ask, send the log line, and the `number`, `hash` and `stateRoot` of the same recent block from your node and from two other nodes.
 * **It will stay down**, for example for pruning, a migration or a permanent shutdown. Do everything §3.0 asks, and also tell the other operators for how long. Everyone counts it as stopped until it has passed every check in step 6 of §3.0.
-* **You have just restarted it, and it hasn't emitted yet.** You can stop it again without a new check if its log shows both: an `Emitting is paused` line from this start, and no `New event emitted` line with `by=<this validator's ID> ` after it. Tell the other operators that it stays down. If you can't show both, do what §3.0 asks.
+* **You have just restarted it, and it hasn't emitted yet.** You can stop it again without a new check if its log shows both, right before you stop it: an `Emitting is paused` line from this start, and no `New event emitted` line with `by=<this validator's ID> ` anywhere since this start. Tell the other operators, and on mainnet also us, that it stays down. If you can't show both, or several validators write to the same log, do what §3.0 asks: the `Emitting is paused` line doesn't name the validator.
 
 Find the running process of opera using `ps`, and then `kill` the process by id.
 
@@ -234,7 +234,7 @@ If your node is in dirty state (it may happen occasionally), do a fresh resync a
 
 Check that your machine meets the [Node Specifications](read-only-node.md#node-specifications).
 
-You can also check the following flags, if you're using them to run your node. You can adjust to values suitable to your usage.
+You can also check the following flags, if you're using them to run your node. You can adjust to values suitable to your usage. A change needs a restart: for a validator, read [How to stop a node](#how-to-stop-a-node) first.
 
 * maxpeers flag: default is 50, you can adjust it depending on your machine.
 * cache flag: --cache 15792 (A larger value can give better performance).

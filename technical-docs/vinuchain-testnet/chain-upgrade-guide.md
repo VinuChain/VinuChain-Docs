@@ -155,7 +155,7 @@ docker run --rm --entrypoint opera <NEW_IMAGE> version
 
 ### Stop your node
 
-**Validators: restart one at a time. Before every stop, agree with the other operators and do the check in [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety).** First finish everything on this page that comes before the stop, because the check is only good for 90 seconds.
+**Validators: restart one at a time. Before every stop, agree with the other operators and do the check in [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety).** First finish everything on this page that comes before the stop, because the check is only good for 90 seconds. Just before the stop, do the checks in step 3 there. After the start, tell the others only when yours has passed every check in step 6.
 
 **Check your launch command for `--tracenode=false`.** From v2.0.51 it turns tracing off. It used to turn it on. If the node should keep recording traces, change it to `--tracenode` before you start the new binary.
 
@@ -290,7 +290,7 @@ Without `--nat`, opera advertises its enode at `ip=127.0.0.1` in the peer discov
 - `net.peerCount == 1`, and that peer is usually an unrelated node stuck on an old epoch
 - `New DAG summary` reports `age=15h…` or older — your node has caught up to the single stale peer and halted, because no other peer can dial you back
 
-The fix is to pass `--nat extip:<your_public_ipv4>` on every launch. After restart, verify the startup log shows your real public IP:
+The fix is to pass `--nat extip:<your_public_ipv4>` on every launch. For a running validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. After restart, verify the startup log shows your real public IP:
 
 ```text
 INFO New local node record  seq=… id=… ip=<YOUR_PUBLIC_IP> udp=3000 tcp=3000
@@ -679,7 +679,7 @@ Your node rejected an event because its `PrevEpochHash` differs from your node's
 6. Ensure `--nat extip:<your_public_ip>` is set and `<datadir>/go-opera/static-nodes.json` contains the canonical bootnode list from the [Start your node](#start-your-node) section.
 7. First [check for `chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir) in the new datadir. **Validators: remove the `--validator.*` options.** If you start opera with `--config`, that file can also turn validation on: use a copy without the sections `[Emitter.Validator]` and `[Emitter.Validator.PubKey]`, and [check the result before the start](../vinuchain-mainnet/snapshot-recovery.md#step-7-start-without-validator-flags). Then start opera. The node resumes from the snapshot's tip and syncs forward. Expect `New DAG summary age=<few seconds>` within 1-2 minutes of restart. Turn validation on again only when the node is in sync and the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 
-**Restoring your own RPC node from your own validator.** If no fresh public snapshot exists after a new seal, copy the chain data of a validator you run instead of replaying an old tarball. Before you stop it, agree with the other operators and do the check in [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety). Stop the validator cleanly, archive only its active `<validator-datadir>/chaindata` directory, restart it, verify the archive checksum on the RPC node, then stop the RPC node and move its datadir aside as in step 3. Extract the archive into the new datadir, and copy the RPC node's own `go-opera/nodekey`, static and trusted nodes, and its `keystore/` if it has one, back from its old datadir. Never copy a validator key or `go-opera/emitter/` from the validator.
+**Restoring your own RPC node from your own validator.** If no fresh public snapshot exists after a new seal, copy the chain data of a validator you run instead of replaying an old tarball. Before you stop it, agree with the other operators and do the check in [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety). Just before the stop, do the checks in step 3 there. After the start, tell the others only when yours has passed every check in step 6. Stop the validator cleanly, archive only its active `<validator-datadir>/chaindata` directory, restart it, verify the archive checksum on the RPC node, then stop the RPC node and move its datadir aside as in step 3. Extract the archive into the new datadir, and copy the RPC node's own `go-opera/nodekey`, static and trusted nodes, and its `keystore/` if it has one, back from its old datadir. Never copy a validator key or `go-opera/emitter/` from the validator.
 
 ### Stuck at `net.peerCount == 1` with one stale peer
 

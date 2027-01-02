@@ -9,7 +9,8 @@ between 29 and 30 August 2026; the current mainnet release is
 a security fix, so every node should update. If others can reach `trace` on your HTTP or
 WebSocket server, update that node first. The
 [release notes](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.51-elemont) say what
-to do until then.
+to do until then. That also needs a restart. For a validator, ask us first, even where the
+release notes don't say so.
 
 This page is for a node **already running an ELEMONT binary**: a healthy node that
 you update from `v2.0.50-elemont` or `v2.0.49-elemont`, or one that is behind the tip.
@@ -396,9 +397,9 @@ deliberately excludes identity files.
   name the recovery owner, and identify where stage-matched snapshot manifests,
   checksums, and restore instructions will be posted. Save the message link and
   do not proceed without it.
-- Validators must coordinate a staggered restart and keep validators with at least 75% of
-  the active stake online. Restart one validator at a time and wait for
-  its immediate canonical-hash checkpoint before moving to the next.
+- Restart one validator at a time. Ask us before every stop, and don't stop the next one
+  until the last one has passed every check in step 6 of
+  [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety).
 - A live filesystem copy is not a valid LevelDB backup. A non-validator RPC
   node may use a storage-level snapshot taken while fully stopped. A validator
   must never restore a pre-swap datadir after it has emitted again; preserve its
@@ -635,8 +636,10 @@ says when you can stop a validator. Do not move to the next validator, or start 
 again, until the coordinator approves recovery.
 
 {% hint style="danger" %}
-If the node starts near genesis or far below the recorded height, stop it
-immediately. It opened the wrong datadir. Do not delete either `.opera` or
+If the node starts near genesis or far below the recorded height, it opened the wrong
+datadir. Stop it. A validator that hasn't emitted since this start can stop without a new
+check: [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+shows how to tell. If it has emitted, ask us first. Do not delete either `.opera` or
 `.vinuchain`; restore the recorded launch configuration and point it at the
 known current datadir.
 {% endhint %}
@@ -716,8 +719,10 @@ rules are persisted, so `v2.0.0-rc.1` diverges, and a validator restored to old 
 can double-sign. The rest of this section is for a node that diverged or has a
 damaged datadir.
 
-For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
-first. Stop the affected node and contact the VinuChain upgrade coordinator. Recovery
+For a validator, ask us first, as
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+says, and stop it at the time we agree. Stop any other affected node, and then contact the
+VinuChain upgrade coordinator. Recovery
 must use `v2.0.51-elemont` plus a verified snapshot from a healthy upgraded
 peer at the correct activation stage. Neither `v2.0.0-rc.1` nor a pre-seal
 datadir backup is reusable. Unless the coordinator supplies a stage-matched
