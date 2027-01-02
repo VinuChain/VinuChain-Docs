@@ -117,6 +117,8 @@ a multi-day resync. Wait for the process to exit on its own; give it up to 15 mi
 ps -p "$PID" -o pid=,args= || echo "stopped"
 ```
 
+Then check with `pgrep -af opera` that no process uses this datadir.
+
 **On a validator, now write down the last epoch it signed in.** Do this only after the
 process has exited, because it can sign until then:
 
@@ -314,7 +316,8 @@ Only once step 8 passes **and** the network's current epoch is **later than the 
 wrote down in step 1**. The same epoch is not enough.
 
 Stop the node cleanly, add your `--validator.*` flags or your usual `--config` file back, and start it again.
-If you turned off a service in step 1, turn it on again now.
+If you turned off a service in step 1, turn it on again and start the node through it, not by
+hand.
 
 Expect roughly five minutes of:
 

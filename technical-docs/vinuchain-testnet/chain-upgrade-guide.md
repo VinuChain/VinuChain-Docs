@@ -16,7 +16,7 @@ Earlier versions are in the [release overview](#release-overview). For mainnet, 
 
 ## Recovery snapshot
 
-The current public snapshot is the `v2.0.47-elemont` object, taken on 2026-08-20 at block 1,585,766 / epoch 6,375. Use it for a fresh install or recovery on v2.0.47 or newer. A healthy node does not need it. A snapshot or genesis from before the `SfcV2Patch10` seal replays that upgrade at the wrong seal and diverges with `wrong event epoch hash`.
+The current public snapshot is the `v2.0.47-elemont` object, taken on 2026-08-20 at block 1,585,766 / epoch 6,375. Use it for a fresh install or recovery on v2.0.47 or newer. For recovery, follow [every step of the procedure](#warn-incoming-event-rejected-err-wrong-event-epoch-hash): they protect a validator from signing twice. A healthy node does not need it. A snapshot or genesis from before the `SfcV2Patch10` seal replays that upgrade at the wrong seal and diverges with `wrong event epoch hash`.
 
 ```text
 https://vinu-blockchain-genesis.s3.amazonaws.com/chaindata-snapshots/testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz
@@ -575,11 +575,13 @@ Your node rejected an event because its `PrevEpochHash` differs from your node's
 
 **Recovery procedure (testnet) — chaindata snapshot:**
 
-1. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. Find the PID of this node with `pgrep -af opera` and write it down. Then stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host. If a script or a supervisor starts opera again on its own, also after a reboot, turn that off before you stop the node, and keep it off until you turn validation on again. Then wait until the process has ended, which can take up to 15 minutes. Don't copy or move anything before this prints `stopped`:
+1. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. Find the PID of this node with `pgrep -af opera` and write it down. If a script or a supervisor starts opera again on its own, also after a reboot, turn that off, and keep it off until you turn validation on again. Then stop this node cleanly: if a service runs it, with `systemctl stop opera`, otherwise with `kill -TERM <PID>`. Do not use `pkill`: it stops every opera process on the host. Then wait until the process has ended, which can take up to 15 minutes. Don't copy or move anything before this prints `stopped`:
 
    ```bash
    ps -p <PID> -o pid=,args= || echo "stopped"
    ```
+
+   Then check with `pgrep -af opera` that no process uses this datadir.
 
 2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before you change anything. These are your validator key material — losing them means losing validator identity on-chain. On a validator, also copy `<datadir>/go-opera/emitter/`, after opera has stopped. It records the last event that your validator signed. Without it, a restored validator can sign a second event with the same sequence number in the same epoch. That is a doublesign, and it permanently deactivates the validator. Even with these files, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 3. Move the old datadir aside and create a new, empty one. Use the full path of the datadir. If the datadir is itself a mounted disk or volume, it can't be renamed: [ask us first](mailto:hello@vinuchain.org). Keep the old folder until the node is in sync. Until then the disk needs about 4 GB free for the new folder and the download, on top of the free space that the node needs to run. If that doesn't fit, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). Never delete the emitter or key files to make room. If you already put chain data into an existing folder, first check it for [`chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir).

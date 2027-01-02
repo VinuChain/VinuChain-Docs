@@ -32,7 +32,7 @@ Common cleanup targets if you need to free space urgently:
 
 ### 1.1 Reinstalling Opera
 
-Follow [§4.1](#id-4.1-syncing-error), then start your [validator](become-a-validator.md#run-your-vinuchain-validator-node) again if you run one.
+Follow [§4.1](#id-4.1-syncing-error). For a validator, it links to the recovery guide, which says when you can turn validation on again.
 
 ### **1.2 Release binary download fails or produces an empty file** <a href="#id-1.2-release-binary-download-fails" id="id-1.2-release-binary-download-fails"></a>
 
@@ -129,9 +129,9 @@ No check can show that a validator stopped a moment ago. Before **every** stop, 
 
 1. `ps -eo pid,cmd | grep '[o]pera'` → note each PID and its full command line.
 2. Save the command line and working directory of the one you are restarting: `cat /proc/$PID/cmdline > "$HOME/node-$PID.cmdline.bin"` and `readlink /proc/$PID/cwd`. Keep one file per PID, and check that it isn't empty before you stop the process. Copying a 130-character public key by hand is error-prone.
-3. Check that no other validator was stopped in the last four minutes. On mainnet, if you can't reach every operator, check this in the way we agreed. Also check there that you are within the time we agreed, and that we haven't told you to wait. On other networks, check that `sfcc.currentEpoch()` is still `E` and that no more than 90 seconds have passed since you started the second reading. If any of this fails, or you can't check it, don't stop the validator. On mainnet, ask us again. On other networks, repeat the whole check. If it all holds, run `kill -INT $PID`, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
+3. Check that no other validator was stopped in the last four minutes. On mainnet, if you can't reach every operator, check this in the way we agreed. Also check there that you are within the time we agreed, and that we haven't told you to wait. On other networks, check that `sfcc.currentEpoch()` is still `E` and that no more than 90 seconds have passed since you started the second reading. If any of this fails, or you can't check it, don't stop the validator. On mainnet, ask us again. On other networks, repeat the whole check. If it all holds, run `kill -INT $PID`, for that process only. If a service or container runs it, stop it as in [§3.3](#how-to-stop-a-node) instead. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
 4. Wait at least 20 seconds, until the process has exited and the other validators are producing blocks.
-5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`.
+5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`. If a service or container ran it, start it through that instead, and use its log in step 6.
 6. Before you touch the next one, confirm all of this. If any check fails or you can't complete it, stop the rollout.
    * This node's peer count is back to normal, blocks are advancing, and a recent block has the same `hash` and `stateRoot` as on the public RPC.
    * `grep "New event emitted" node.log | grep "by=<this validator's ID> " | tail -3` shows new lines after the relaunch. Compare the newest line's timestamp with the current time. It must be less than two minutes old. Ignore `age=`, which is measured when the line is written. Keep the trailing space, so that `by=1` does not also match `by=12`. Validators that share a working directory append to the same `node.log`.
@@ -158,7 +158,7 @@ Check the server log for the cause and fix it. Then run the node in read mode un
 ### **3.2 Migration to a new server** <a href="#migration-to-a-new-server" id="migration-to-a-new-server"></a>
 
 1. Set up a read node on the new server and let it sync to the latest block.
-2. Make sure that nothing starts opera again on the old server, also after a reboot: turn off its service, script or container restart policy. With systemd, `sudo systemctl disable <service>` does this without stopping the node. Then [stop the old node](#how-to-stop-a-node), and check with `pgrep -af opera` that no process uses its datadir.
+2. Make sure that nothing starts opera again on the old server, also after a reboot: turn off its service, script or container restart policy. With systemd, `sudo systemctl disable <service>` does this without stopping the node. Then [stop the old node](#how-to-stop-a-node), and check with `pgrep -af opera` that no process uses its datadir. If you can't reach the old server, don't start validator mode on the new one until you are sure that the old one can't come back, for example because its disk is deleted. If you aren't sure, [ask us](mailto:hello@vinuchain.org).
 3. Copy `<datadir>/go-opera/emitter/` from the old server. It records the last event that your validator signed, and it keeps the new node from signing over it. If you can't copy it, write down the last epoch that your validator signed in. Do this only after the process has exited, because it can sign until then:
 
    ```bash
@@ -180,7 +180,15 @@ Never let the old node run again: it would double-sign, and your validator would
 * **It will stay down**, for example for pruning, a migration or a permanent shutdown. Do everything §3.0 asks, and also tell the other operators for how long. Everyone counts it as stopped until it has passed every check in step 6 of §3.0.
 * **You have just restarted it, and it hasn't emitted yet.** You can stop it again without a new check if its log shows both, right before you stop it: an `Emitting is paused` line from this start, and no `New event emitted` line with `by=<this validator's ID> ` anywhere since this start. Tell the other operators, and on mainnet also us, that it stays down. If you can't show both, or several validators write to the same log, do what §3.0 asks: the `Emitting is paused` line doesn't name the validator.
 
-Find the running process of opera using `ps`, and then `kill` the process by id. If a service, supervisor or container runs the node, stop it through that instead, for example with `sudo systemctl stop <service>`: after a `kill`, it can start the node again. Then check with `pgrep -af opera` that no process uses the node's datadir.
+Find the running process of opera using `ps`, and then `kill` the process by id.
+
+If a service, supervisor or container runs the node, stop it through that instead, because it can start the node again after a `kill`. Do points 1 and 2 before the §3.0 check, because that is only good for 90 seconds:
+
+1. Check that it runs only this one node. If it runs more than one validator, don't stop it: [ask us](mailto:hello@vinuchain.org).
+2. Make sure that it allows 15 minutes for the stop, because otherwise it can kill the node. Systemd needs `TimeoutStopSec=900`, and Docker needs `docker stop -t 900`. The upgrade guides for [mainnet](../vinuchain-mainnet/chain-upgrade-guide.md) and [testnet](../vinuchain-testnet/chain-upgrade-guide.md) show how to check and change this.
+3. Stop it, for example with `sudo systemctl stop <service>`.
+
+In both cases, check with `pgrep -af opera` afterwards that no process uses the node's datadir.
 
 To start it again after a planned restart, follow steps 5 and 6 of §3.0. In every other case, follow [§3.1](#how-to-rerun-a-node-if-it-is-stopped).
 
@@ -222,14 +230,16 @@ The old screenshot below shows 18 epochs. The current validator period is 180 ep
 
 ### **4.1 Syncing error** <a href="#id-4.1-syncing-error" id="id-4.1-syncing-error"></a>
 
-If your node is in dirty state (it may happen occasionally), do a fresh resync as follows:
+If your node is in dirty state (it may happen occasionally), it needs a fresh resync.
+
+**For a validator**, follow the recovery guide for [mainnet](../vinuchain-mainnet/snapshot-recovery.md) or [testnet](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash), which protect it from signing twice. For any other node:
 
 * [Stop the node](#how-to-stop-a-node)
-* Back up the validator identity files (`<datadir>/keystore/`, `<datadir>/go-opera/nodekey`) and `<datadir>/go-opera/emitter/`, which protects a validator from a doublesign, then move the broken datadir aside (the legacy default is `~/.opera`)
+* Back up `<datadir>/go-opera/nodekey` and, if you keep a wallet there, `<datadir>/keystore/`, then move the broken datadir aside (the legacy default is `~/.opera`)
 * Rebuild the current binary: `cd VinuChain && git fetch --tags && git checkout v2.0.51-elemont && make opera` (requires Go 1.26.12+). On a new machine, run `git clone https://github.com/VinuChain/VinuChain.git` first.
 * Bootstrap the datadir again — see [Read-Only Node → Bootstrap the Chain Data](read-only-node.md). A fresh datadir cannot be replayed from an old genesis file on either network, and starting opera on an empty datadir with no bootstrap fails with `Failed to make engine: missing --genesis flag for an empty datadir`.
-* Put the backed-up files back in the same places in the new datadir, replacing any `go-opera/emitter/` that came with a snapshot. Even with your own `go-opera/emitter/`, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3).
-* Run your node again in read mode: without the `--validator.*` flags, and [check your `--config` file](../vinuchain-mainnet/snapshot-recovery.md#step-7-start-without-validator-flags) too
+* Put the backed-up files back in the same places in the new datadir
+* Run your node again
 
 ### **4.2 Slow syncing** <a href="#id-4.2-slow-syncing" id="id-4.2-slow-syncing"></a>
 
@@ -391,7 +401,7 @@ Removing p2p peer  req=true err="subprotocol error"     (~175 ms later)
 ### 8.3 Step 0 — double-sign safety (do this first) <a href="#id-8-3" id="id-8-3"></a>
 
 {% hint style="danger" %}
-**Never run two copies of the same validator key.** If a second process signs consensus events with your validator key while the first is (or comes back) online, you double-sign — which is slashed and **permanently** deactivates the validator. Before starting the revived node, make sure no other instance of this validator is running anywhere, and that no service or script can start one, also after a reboot. If you are reviving on a **new** host, follow [§3.2 Migration to a new server](#migration-to-a-new-server): stop the old node, bring its `go-opera/emitter/` files over or wait for a later epoch, and wait **at least 40 minutes** before starting validator mode on the new host.
+**Never run two copies of the same validator key.** If a second process signs consensus events with your validator key while the first is (or comes back) online, you double-sign — which is slashed and **permanently** deactivates the validator. Before starting the revived node, make sure no other instance of this validator is running anywhere, and that no service or script can start one, also after a reboot. If you can't reach the old server, don't start validator mode on the new one until you are sure that the old one can't come back, for example because its disk is deleted. If you aren't sure, [ask us](mailto:hello@vinuchain.org). If you are reviving on a **new** host, follow [§3.2 Migration to a new server](#migration-to-a-new-server): stop the old node, bring its `go-opera/emitter/` files over or wait for a later epoch, and wait **at least 40 minutes** before starting validator mode on the new host.
 {% endhint %}
 
 ### 8.4 Revival procedure <a href="#id-8-4" id="id-8-4"></a>
@@ -466,7 +476,7 @@ You should **not** see the `Removing p2p peer ... err="subprotocol error"` churn
 
 #### Restart in validator mode
 
-Once fully synced, stop **only the read node you started in step 3** (never `pkill opera` — on a host running more than one validator that stops every validator at once; see [§3.0 Multi-opera safety](#id-3.0-multi-opera-safety)) and relaunch with your validator flags — the **same** ID and pubkey you registered, and always an **absolute** path for the password file:
+Once the node is fully synced and, if you restored a snapshot, the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3), stop **only the read node you started in step 3** (never `pkill opera` — on a host running more than one validator that stops every validator at once; see [§3.0 Multi-opera safety](#id-3.0-multi-opera-safety)) and relaunch with your validator flags — the **same** ID and pubkey you registered, and always an **absolute** path for the password file:
 
 ```bash
 # Stop ONLY the read node started in step 3, by its recorded PID.

@@ -802,10 +802,12 @@ replayed the original genesis under the new binary.
 says. The `creator` in the log line is the validator that made the event. If we confirm
 that your node has left the chain, agree the stop with us. Do not resync from the original genesis and do
 not downgrade. Restore a coordinator-approved, stage-matched snapshot on
-`v2.0.51-elemont` using its verified manifest.
+`v2.0.51-elemont` using its verified manifest. For a validator, follow every step of the
+[recovery guide](snapshot-recovery.md): they protect it from signing twice.
 
-**Verify:** local and public hashes match at the same height before a validator
-is allowed to emit again.
+**Verify:** local and public hashes match at the same height, and the network is in a later
+epoch than the last event that the validator signed, before the validator is allowed to emit
+again.
 
 ### The version is new but the height does not advance
 
