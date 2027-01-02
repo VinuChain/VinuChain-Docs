@@ -87,10 +87,12 @@ First, install the required build tools:
 
 ```
 # Install go
-(validator)$ wget https://go.dev/dl/go1.26.12.linux-amd64.tar.gz
-# If Go is already installed, move the old version aside first
-(validator)$ if [ -e /usr/local/go ]; then sudo mv /usr/local/go "/usr/local/go.old.$(date -u +%Y%m%dT%H%M%SZ)"; fi
-(validator)$ sudo tar -C /usr/local -xzf go1.26.12.linux-amd64.tar.gz
+# If Go is already installed, this moves the old version aside
+(validator)$ wget -O go1.26.12.linux-amd64.tar.gz https://go.dev/dl/go1.26.12.linux-amd64.tar.gz \
+    && echo "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f  go1.26.12.linux-amd64.tar.gz" | sha256sum -c - \
+    && { [ ! -e /usr/local/go ] || sudo mv /usr/local/go "/usr/local/go.old.$(date -u +%Y%m%dT%H%M%SZ)"; } \
+    && sudo tar -C /usr/local -xzf go1.26.12.linux-amd64.tar.gz \
+    && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Export the required Go paths:
@@ -268,12 +270,13 @@ If the node stops before that line, wait until opera has exited and run the
 - **`chaindata` is listed and `unfinished` is missing:** start the node again with the flag.
   It logs `Genesis is already written` if the replay had finished. Otherwise it replays from
   the beginning, so wait for `Applied genesis state`. After either line, leave the flag off.
-- **In every other case:** leave that folder as it is, and start the replay again with the
-  flag and a new, empty `--datadir`. The disk needs room for both folders. Use the new path
-  from then on. If the old folder holds a wallet or the node's identity, copy them over as in
+- **In every other case:** leave that folder as it is, and create a new, empty datadir. The
+  disk needs room for both folders. If the old folder holds a wallet or the node's identity,
+  copy them over now, as in
   [Check for an existing datadir](#check-for-an-existing-datadir). A validator must also take
   its key and its `go-opera/emitter/` files along, as in the
-  [mainnet recovery guide](../vinuchain-mainnet/snapshot-recovery.md).
+  [mainnet recovery guide](../vinuchain-mainnet/snapshot-recovery.md). Then start the replay
+  again with the flag and the new `--datadir`, and use that path from then on.
 
 **Testnet:**
 

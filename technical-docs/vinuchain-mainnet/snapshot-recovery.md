@@ -191,6 +191,8 @@ You need roughly **180 GB free**: ~70 GB for the archive plus ~110 GB extracted.
 ## Step 5 — Replace the chain data
 
 Move the old datadir aside rather than deleting it, until you are sure recovery worked.
+If the datadir is itself a mounted disk or volume, it can't be renamed:
+[ask us first](mailto:hello@vinuchain.org).
 Extract only into a new folder. If you already put chain data into an existing one, first
 check it for [`chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir).
 

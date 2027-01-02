@@ -65,7 +65,7 @@ Ensure these remain open in your firewall:
 ## Upgrade Steps
 
 {% hint style="info" %}
-**Fresh install?** Do not replay any published testnet genesis. Every one predates the sealed `SfcV2Patch10` activation, and the binary refuses it to prevent a wrong-seal divergence. Restore the verified **v2.0.47 post-Patch10 chaindata snapshot** in [Wrong event epoch hash / snapshot recovery](#warn-incoming-event-rejected-err-wrong-event-epoch-hash), then start v2.0.51 with an explicit `--datadir`. On a new machine, create an empty datadir and follow only step 4 there.
+**Fresh install?** Do not replay any published testnet genesis. Every one predates the sealed `SfcV2Patch10` activation, and the binary refuses it to prevent a wrong-seal divergence. Restore the verified **v2.0.47 post-Patch10 chaindata snapshot** in [Wrong event epoch hash / snapshot recovery](#warn-incoming-event-rejected-err-wrong-event-epoch-hash), then start v2.0.51 with an explicit `--datadir`. On a new machine, create an empty datadir, and follow only step 4 there with its full path.
 {% endhint %}
 
 {% stepper %}
@@ -582,7 +582,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    ```
 
 2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before you change anything. These are your validator key material — losing them means losing validator identity on-chain. On a validator, also copy `<datadir>/go-opera/emitter/`, after opera has stopped. It records the last event that your validator signed. Without it, a restored validator can sign a second event with the same sequence number in the same epoch. That is a doublesign, and it permanently deactivates the validator. Even with these files, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
-3. Move the old datadir aside and create a new, empty one. Use the full path of the datadir. Keep the old folder until the node is in sync. Until then the disk needs about 4 GB free for the new folder and the download, on top of the free space that the node needs to run. If that doesn't fit, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). Never delete the emitter or key files to make room. If you already put chain data into an existing folder, first check it for [`chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir).
+3. Move the old datadir aside and create a new, empty one. Use the full path of the datadir. If the datadir is itself a mounted disk or volume, it can't be renamed: [ask us first](mailto:hello@vinuchain.org). Keep the old folder until the node is in sync. Until then the disk needs about 4 GB free for the new folder and the download, on top of the free space that the node needs to run. If that doesn't fit, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). Never delete the emitter or key files to make room. If you already put chain data into an existing folder, first check it for [`chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir).
 
    ```bash
    DD="<datadir>"
@@ -620,6 +620,8 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    DD="${DD%/}"
    mv "$DD" "$DD.failed.$(date -u +%Y%m%dT%H%M%SZ)" && mkdir "$DD" && echo 'READY'
    ```
+
+   Before you run step 4 again, check the free space with `df -h`: it needs about 4 GB each time. To make room, you can delete the `.failed` folders. They hold only the download and copies. Never delete the `.old` folder from step 3 or your backup from step 2.
 
    Keep the path of the old datadir from step 3: step 5 needs that one.
 
@@ -665,7 +667,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    )
    ```
 
-   Don't start the node unless this prints `COPY FINISHED`. If it prints `STOPPED` or `FAILED`, nothing in the old folder has changed. If a validator's file is missing, look for it in your backup from step 2, copy it to the same place in the old datadir, and run the block again. If it stops because a file already exists, an earlier run copied only a part: make a new empty folder as described in step 4, and run step 4 again. If you aren't sure, ask us before you go on. Without the emitter files, a validator can doublesign.
+   Don't start the node unless this prints `COPY FINISHED`. If it prints `STOPPED` or `FAILED`, nothing in the old folder has changed. If a validator's file is missing, look for it in your backup from step 2, copy it to the same place in the old datadir, and run the block again. If it stops because a file already exists, an earlier run copied some or all of the files. If you saw that run print `COPY FINISHED`, the copy is complete: go on with step 6. Otherwise make a new empty folder as described in step 4, and run steps 4 and 5 again. If you aren't sure, ask us before you go on. Without the emitter files, a validator can doublesign.
 
    If a service runs opera as another user, give the new datadir the same owner and permissions as the old one:
 
@@ -675,7 +677,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    ```
 
 6. Ensure `--nat extip:<your_public_ip>` is set and `<datadir>/go-opera/static-nodes.json` contains the canonical bootnode list from the [Start your node](#start-your-node) section.
-7. First [check for `chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir) in the new datadir. Then restart opera. **Validators: start without the `--validator.*` options.** If you start opera with `--config`, that file can also turn validation on: use a copy without the sections `[Emitter.Validator]` and `[Emitter.Validator.PubKey]`, and [check the result before the start](../vinuchain-mainnet/snapshot-recovery.md#step-7-start-without-validator-flags). Turn validation on again only when the node is in sync and the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3). The node resumes from the snapshot's tip and syncs forward. Expect `New DAG summary age=<few seconds>` within 1-2 minutes of restart.
+7. First [check for `chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir) in the new datadir. **Validators: remove the `--validator.*` options.** If you start opera with `--config`, that file can also turn validation on: use a copy without the sections `[Emitter.Validator]` and `[Emitter.Validator.PubKey]`, and [check the result before the start](../vinuchain-mainnet/snapshot-recovery.md#step-7-start-without-validator-flags). Then start opera. The node resumes from the snapshot's tip and syncs forward. Expect `New DAG summary age=<few seconds>` within 1-2 minutes of restart. Turn validation on again only when the node is in sync and the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 
 **Restoring your own RPC node from your own validator.** If no fresh public snapshot exists after a new seal, copy the chain data of a validator you run instead of replaying an old tarball. Stop only one validator of the network at a time, and only if validators with at least 75% of the total stake stay online without yours. If less would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). Stop the validator cleanly, archive only its active `<validator-datadir>/chaindata` directory, restart it, verify the archive checksum on the RPC node, then stop the RPC node and move its datadir aside as in step 3. Extract the archive into the new datadir, and copy the RPC node's own `go-opera/nodekey`, static and trusted nodes, and its `keystore/` if it has one, back from its old datadir. Never copy a validator key or `go-opera/emitter/` from the validator.
 
