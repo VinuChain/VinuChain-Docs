@@ -4,7 +4,7 @@
 **Testnet operators running or installing v2.x-elemont**: see the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md) first. Two failure modes need dedicated recovery steps that the legacy procedures on this page do not cover:
 
 - **Validator offline >1,000 epochs cannot rejoin** → upgrade to v2.0.51-elemont. The `validatePeerProgress` drift cap that caused this was removed in v2.0.8 (see [§8.2](#id-8-2)). If the peer count then stays at 1, see [Chain Upgrade Guide → stuck peercount](../vinuchain-testnet/chain-upgrade-guide.md#stuck-at-net.peercount-1-with-one-stale-peer).
-- **`WARN Incoming event rejected ... err="wrong event epoch hash"`** → first [check whether your node has left the network's chain](#how-to-stop-a-node), because a healthy node can log this too. If it has, resync from any published testnet genesis **does not work** on current binary rules because every one predates the sealed `SfcV2Patch10` activation. Restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) — see [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash) for the recovery procedure.
+- **`WARN Incoming event rejected ... err="wrong event epoch hash"`** → don't stop a validator because of this line alone: a healthy node can log it too, so [ask us first](#how-to-stop-a-node). If your node has left the network's chain, resync from any published testnet genesis **does not work** on current binary rules because every one predates the sealed `SfcV2Patch10` activation. Restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) — see [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash) for the recovery procedure.
 
 The current public snapshot, with its address and checksum, is in the [Chain Upgrade Guide](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). It leaves out `nodekey`, `keystore/` and `static-nodes.json`, so extract it into a new folder and copy those files back from the old datadir ([step 5 of the recovery procedure](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash)).
 {% endhint %}
@@ -132,7 +132,7 @@ No check can show that a validator stopped a moment ago. Before **every** stop, 
 4. Wait at least 20 seconds, until the process has exited and the other validators are producing blocks.
 5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`.
 6. Before you touch the next one, confirm all of this. If any check fails or you can't complete it, stop the rollout.
-   * This node's peer count is back to normal, blocks are advancing, and a recent block has the same hash as on the public RPC.
+   * This node's peer count is back to normal, blocks are advancing, and a recent block has the same `hash` and `stateRoot` as on the public RPC.
    * `grep "New event emitted" node.log | grep "by=<this validator's ID> " | tail -3` shows new lines after the relaunch. Compare the newest line's timestamp with the current time. It must be less than two minutes old. Ignore `age=`, which is measured when the line is written. Keep the trailing space, so that `by=1` does not also match `by=12`. Validators that share a working directory append to the same `node.log`.
    * `grep "Self-event connection failed" node.log | tail -3` shows no lines from after the relaunch.
    * An independent node has received the newest event. The log line alone doesn't prove that, because opera writes it before it sends the event out. Look the event up on a node you don't run:
@@ -173,10 +173,11 @@ Never let the old node run again: it would double-sign, and your validator would
 
 ### **3.3 How to stop a node** <a href="#how-to-stop-a-node" id="how-to-stop-a-node"></a>
 
-**Before you stop a validator**, even the only one on its host, do what [§3.0](#id-3.0-multi-opera-safety) asks before every stop. Two cases are different:
+**Before you stop a validator**, even the only one on its host, do what [§3.0](#id-3.0-multi-opera-safety) asks before every stop. In these cases:
 
-* **Your node has left the network's chain.** Compare the hash of the same block, a few blocks behind your tip, on your node and on **two** independent nodes, for example the public RPC and another operator's node. If those two agree with each other and yours differs, stop your validator at once, then tell us and the other operators. If you can't compare with two nodes, or they differ from each other, don't stop it: [ask us](mailto:hello@vinuchain.org) at once. The log line `wrong event epoch hash` alone isn't a reason to stop. A healthy node also logs it when another node sends it an event from a wrong chain.
-* **It will stay down**, for example for pruning, a migration or a permanent shutdown: tell the other operators for how long. Everyone counts it as stopped until it has passed every check in step 6 of §3.0.
+* **You think that your node has left the network's chain**, for example because it logs `wrong event epoch hash`, stops advancing, or shows another block than a second node. Don't stop it on your own: a healthy node can show all of these when another node is wrong, so many operators could stop at once. [Ask us](mailto:hello@vinuchain.org) at once and say that it is urgent. Send the log line, and the `number`, `hash` and `stateRoot` of the same recent block from your node and from two other nodes.
+* **It will stay down**, for example for pruning, a migration or a permanent shutdown. Do everything §3.0 asks, and also tell the other operators for how long. Everyone counts it as stopped until it has passed every check in step 6 of §3.0.
+* **You have just restarted it, and its log shows no `New event emitted` line since the start.** You can stop it again without a new check, because the network isn't counting on it yet. Tell the other operators that it stays down.
 
 Find the running process of opera using `ps`, and then `kill` the process by id.
 

@@ -4,7 +4,7 @@
 
 ## Latest release
 
-`v2.0.51-elemont` is the current release for every testnet node. It contains a security fix, so update every node. Update nodes that expose `trace` over HTTP or WebSocket first. If you can't update such a node yet, remove `trace` from `--http.api` and `--ws.api` and restart it. It has no consensus, rules or state change over v2.0.47, which activated `SfcV2Patch10` on 2026-08-20.
+`v2.0.51-elemont` is the current release for every testnet node. It contains a security fix, so update every node. Update nodes that expose `trace` over HTTP or WebSocket first. If you can't update such a node yet, remove `trace` from `--http.api` and `--ws.api` and restart it. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. It has no consensus, rules or state change over v2.0.47, which activated `SfcV2Patch10` on 2026-08-20.
 
 | Item | Value |
 | --- | --- |
@@ -400,7 +400,7 @@ v2.0  -  ELEMONT
 Version: 2.0.51-elemont
 ```
 
-**No staging lines.** On current chain data every upgrade is already sealed, so the log shows no `Staged ... upgrade from binary rules` line. If one appears, stop the node before its next epoch seal: the datadir stopped before a live seal and would diverge. Replace it with the [current snapshot](#warn-incoming-event-rejected-err-wrong-event-epoch-hash).
+**No staging lines.** On current chain data every upgrade is already sealed, so the log shows no `Staged ... upgrade from binary rules` line. If one appears, stop the node before its next epoch seal. For a validator, do it while the log still shows `Emitting is paused`. If it already shows `New event emitted`, [ask us](mailto:hello@vinuchain.org) at once. The reason: the datadir stopped before a live seal and would diverge. Replace it with the [current snapshot](#warn-incoming-event-rejected-err-wrong-event-epoch-hash).
 
 #### Verification checklist
 
@@ -567,7 +567,7 @@ For reference, the live testnet activated `SfcV2Patch7` at epoch 6017 (block 1,5
 
 Your node rejected an event because its `PrevEpochHash` differs from your node's own epoch state hash. Either the sender of that event is on a wrong chain, or your node is. A healthy node logs this line too.
 
-**Don't stop a validator or replace its data because of this line alone.** First compare block hashes with two independent nodes, as [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) shows. If your node is on the right chain, leave it running and send us the line: its `creator` is the validator that made the event. If your node has left the chain, its chain data must be replaced, because the protocol can't repair it. Restore the current post-Patch10 snapshot below.
+**Don't stop a validator or replace its data because of this line alone.** Ask us first, as [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) says. The `creator` in the line is the validator that made the event. If your node has left the chain, its chain data must be replaced, because the protocol can't repair it. Restore the current post-Patch10 snapshot below.
 
 {% hint style="danger" %}
 **Do not resync from a published genesis on testnet.** The 2024-06-21 and 2026-04-19 files pre-date multiple live activations; the regenerated 2026-07-11 genesis includes history through Patch9 but still pre-dates Patch10. Replaying any of them under v2.0.47 or newer can stage upgrades at a different seal from the live chain and diverge immediately. Fresh and recovering nodes must use the latest published post-Patch10 snapshot below.
@@ -716,9 +716,9 @@ The RPC-safe payback accessor is gated by a process-wide semaphore (8 in-flight,
 
 ## After the upgrade
 
-**Routine binary swaps.** When a new release is published, download and verify it on every validator first, swap during the agreed window, then confirm that block production resumed and `opera version` reports the expected tag.
+**Routine binary swaps.** When a new release is published, download and verify it on every validator first. Then restart the validators **one at a time**, and follow [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety) before every stop. After each one, check that it passes step 6 there and that `opera version` reports the expected tag.
 
-**Missed an activation window?** If you boot the new binary after an upgrade has sealed, your node stages the missed upgrade and activates it at the wrong local seal, so it diverges or refuses to start, instead of replaying the edge at the right block. Stop the node, preserve `keystore/`, `go-opera/nodekey` and, on a validator, `go-opera/emitter/`, and restore the newest post-seal snapshot from [Troubleshooting](#warn-incoming-event-rejected-err-wrong-event-epoch-hash) before rejoining.
+**Missed an activation window?** If you boot the new binary after an upgrade has sealed, your node stages the missed upgrade and activates it at the wrong local seal, so it diverges or refuses to start, instead of replaying the edge at the right block. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. Stop the node, preserve `keystore/`, `go-opera/nodekey` and, on a validator, `go-opera/emitter/`, and restore the newest post-seal snapshot from [Troubleshooting](#warn-incoming-event-rejected-err-wrong-event-epoch-hash) before rejoining.
 
 ---
 

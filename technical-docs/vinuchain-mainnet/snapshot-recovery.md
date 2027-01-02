@@ -15,8 +15,8 @@ chain the network rejects.
 
 You need it if **any** of these are true:
 
-- your node [has left the network's chain](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node).
-  Check this if your logs repeat `wrong event epoch hash`. That line alone doesn't prove it;
+- your node has left the network's chain. Repeated `wrong event epoch hash` lines are a sign, not
+  proof. For a validator, [ask us first](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node);
 - `eth_currentEpoch` on your node is behind the public RPC and not catching up;
 - `eth_getCode` for the SFC on your node is **not** 48,757 bytes;
 - your node ran an older binary through the 2026-08-29 window;
