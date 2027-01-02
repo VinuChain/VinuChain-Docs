@@ -169,7 +169,7 @@ Requires x86-64 Linux with glibc `2.34` or newer.
 
 ## Step 4 — Download and verify the snapshot
 
-**Do not extract an unverified archive over your datadir.**
+**Do not extract an unverified archive.**
 
 ```bash
 BASE=https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5
@@ -195,10 +195,10 @@ Extract only into a new folder. If you already put chain data into an existing o
 check it for [`chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir).
 
 ```bash
-DD=<your datadir>                       # e.g. /home/ubuntu/.opera
-mv "$DD" "${DD}.diverged.$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -p "$(dirname "$DD")"
-tar -I zstd -xf "$F" -C "$(dirname "$DD")"
+DD="<your datadir>"                     # full path, e.g. /home/ubuntu/.opera
+DD="${DD%/}"
+mv "$DD" "${DD}.diverged.$(date -u +%Y%m%dT%H%M%SZ)" \
+  && tar -I zstd -xf "$F" -C "$(dirname "$DD")"
 ```
 
 The archive expands to a `datadir/` directory. Rename or move it so it matches the path
