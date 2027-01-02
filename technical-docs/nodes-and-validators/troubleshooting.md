@@ -176,7 +176,7 @@ Never let the old node run again: it would double-sign, and your validator would
 
 **Before you stop a validator**, even the only one on its host, do what [§3.0](#id-3.0-multi-opera-safety) asks before every stop. In these cases:
 
-* **You think that your node has left the network's chain**, for example because it logs `wrong event epoch hash`, stops advancing, or shows another block than a second node. Don't stop it at once: a healthy node can show the same signs when other nodes have the problem, so many operators could stop together. On mainnet, [ask us](mailto:hello@vinuchain.org) at once and say that it is urgent. On other networks, you can stop it after the full §3.0 check and agreement, done from another node that is in sync. If you can't complete that, ask us. When you ask, send the log line, and the `number`, `hash` and `stateRoot` of the same recent block from your node and from two other nodes.
+* **You think that your node has left the network's chain**, for example because it logs `wrong event epoch hash`, stops advancing, or shows another `hash` or `stateRoot` for the same block than a second node. Don't stop it at once: a healthy node can show the same signs when other nodes have the problem, so many operators could stop together. On mainnet, [ask us](mailto:hello@vinuchain.org) at once and say that it is urgent. On other networks, you can stop it after the full §3.0 check and agreement, done from another node that is in sync. If you can't complete that, ask us. When you ask, send the log line, and the `number`, `hash` and `stateRoot` of the same recent block from your node and from two other nodes.
 * **It will stay down**, for example for pruning, a migration or a permanent shutdown. Do everything §3.0 asks, and also tell the other operators for how long. Everyone counts it as stopped until it has passed every check in step 6 of §3.0.
 * **You have just restarted it, and it hasn't emitted yet.** You can stop it again without a new check if its log shows both, right before you stop it: an `Emitting is paused` line from this start, and no `New event emitted` line with `by=<this validator's ID> ` anywhere since this start. Tell the other operators, and on mainnet also us, that it stays down. If you can't show both, or several validators write to the same log, do what §3.0 asks: the `Emitting is paused` line doesn't name the validator.
 
@@ -459,15 +459,18 @@ Verify catch-up — attach with `./opera attach <datadir>/opera.ipc`:
 
 - `net.peerCount` climbs to 4+.
 - `New DAG summary` log lines show `age=` in seconds/milliseconds, not hours.
-- `eth_syncing` returns `false` and your tip matches the public RPC:
+- `eth_syncing` returns `false`, and a block a few below your tip matches the public RPC:
 
 ```bash
-curl -s -X POST https://testnet-rpc.vinuchain.org -H 'content-type: application/json' \
-  -d '{"jsonrpc":"2.0","method":"eth_getBlockByNumber","params":["latest",false],"id":1}' \
-  | jq -r '"Block \(.result.number): \(.result.hash)"'
+./opera attach --exec 'vc.blockNumber' <datadir>/opera.ipc   # the local height
+
+# <HEIGHT>: a few blocks below the local height, the same in both commands
+# On mainnet, use https://rpc.vinuchain.org in the last command
+./opera attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' <datadir>/opera.ipc
+./opera attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://testnet-rpc.vinuchain.org
 ```
 
-The block number is returned as a hex quantity (e.g. `0x1705f0`); compare it (and the hash) against another node's `latest`. For a decimal value, run `printf '%d\n' 0x1705f0`.
+Both the `hash` and the `stateRoot` have to match. The `hash` is the ID of the event that decided the block, so it can match even when your node's state is wrong. An error such as `Cannot read property 'hash' of undefined` means that the node doesn't have that block yet. Check also that the local height keeps rising. On testnet, allow five minutes for that, because a gap between two blocks can last almost three. If a value differs or the height stands still, don't go on to the next step: leave validator mode off and [ask us](mailto:hello@vinuchain.org).
 
 You should **not** see the `Removing p2p peer ... err="subprotocol error"` churn from [8.2](#id-8-2); if you do, you are still on a pre-`v2.0.8` binary.
 {% endstep %}
@@ -476,7 +479,7 @@ You should **not** see the `Removing p2p peer ... err="subprotocol error"` churn
 
 #### Restart in validator mode
 
-Once the node is fully synced and, if you restored a snapshot, the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3), stop **only the read node you started in step 3** (never `pkill opera` — on a host running more than one validator that stops every validator at once; see [§3.0 Multi-opera safety](#id-3.0-multi-opera-safety)) and relaunch with your validator flags — the **same** ID and pubkey you registered, and always an **absolute** path for the password file:
+Once the node is fully synced, both values matched in step 3 and, if you restored a snapshot, the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3), stop **only the read node you started in step 3** (never `pkill opera` — on a host running more than one validator that stops every validator at once; see [§3.0 Multi-opera safety](#id-3.0-multi-opera-safety)) and relaunch with your validator flags — the **same** ID and pubkey you registered, and always an **absolute** path for the password file:
 
 ```bash
 # Stop ONLY the read node started in step 3, by its recorded PID.
@@ -502,7 +505,7 @@ The `--bootnodes` value is the **same complete four-enode string** shown in step
 
 #### Verify the revival
 
-- **Emitting again:** `validator.log` shows new `New event emitted` lines with `by=<VID>` and no new `Self-event connection failed` lines, and the public RPC returns your newest event (look it up as in step 6 of [§3.0](#id-3.0-multi-opera-safety), with `validator.log` instead of `node.log`). A recent block hash matches the public RPC.
+- **Emitting again:** `validator.log` shows new `New event emitted` lines with `by=<VID>` and no new `Self-event connection failed` lines, and the public RPC returns your newest event (look it up as in step 6 of [§3.0](#id-3.0-multi-opera-safety), with `validator.log` instead of `node.log`). The local height keeps rising, and a recent block has the same `hash` and `stateRoot` as on the public RPC. If not, don't stop a validator because of that alone: [How to stop a node](#how-to-stop-a-node) says what to do first.
 - **Still active on-chain:** `sfcc.getValidator(<VID>)` still returns `status == 0`, and at the next epoch seal `sfcc.getEpochValidatorIDs(sfcc.currentEpoch())` includes your `<VID>` — confirming you are back in the active set.
 - **Stake intact:** `sfcc.getSelfStake(<VID>)` is unchanged.
 {% endstep %}

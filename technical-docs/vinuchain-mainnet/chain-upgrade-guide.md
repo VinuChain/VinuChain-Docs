@@ -9,8 +9,7 @@ between 29 and 30 August 2026; the current mainnet release is
 a security fix, so every node should update. If others can reach `trace` on your HTTP or
 WebSocket server, update that node first. The
 [release notes](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.51-elemont) say what
-to do until then. That also needs a restart. For a validator, ask us first, even where the
-release notes don't say so.
+to do until then. That also needs a restart. For a validator, ask us first.
 
 This page is for a node **already running an ELEMONT binary**: a healthy node that
 you update from `v2.0.50-elemont` or `v2.0.49-elemont`, or one that is behind the tip.
@@ -69,7 +68,7 @@ managed by systemd or an existing script. You are finished when:
 - the local client reports `v2.0.51-elemont`;
 - the node is advancing with its normal peer count;
 - all five activation seals have completed, ending with `VinuLatestEVM`;
-- the local block hash matches the public mainnet RPC at the same height.
+- the local block `hash` and `stateRoot` match the public mainnet RPC at the same height.
 
 This is one in-place binary upgrade. Do not create a new datadir, replay the
 original genesis under `v2.0.51-elemont`, or change working network flags during
@@ -211,16 +210,23 @@ Expected before the upgrade: the client contains `v2.0.0-rc.1`, network is
 `207`, height is above `14551915` and advancing, and peer count is at its
 normal level.
 
-Prove the existing node is on the canonical chain before changing it:
+Check that the existing node is on the canonical chain before changing it. Choose a height a
+few blocks behind the local tip:
 
 ```bash
-<OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' <LOCAL_RPC>
-<OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
+<OPERA> attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' <LOCAL_RPC>
+<OPERA> attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://rpc.vinuchain.org
 ```
 
-Expected: identical non-null hashes. If they differ, do not go on with the upgrade. Leave a
-validator running and ask us, as [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
-says.
+Expected: both commands print the same `hash` and the same `stateRoot`. Both have to match:
+the `hash` is the ID of the event that decided the block, so it can match even when your
+node's state is wrong. An error such as `Cannot read property 'hash' of undefined` means
+that the node doesn't have that block. Then choose a lower height, and check that the local
+height is still advancing. A node that has stopped still matches on its older blocks.
+
+If a value differs or the height stands still, do not go on with the upgrade. Leave a
+validator running and ask us, as
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) says.
 
 {% hint style="info" %}
 `18545` and `18546` are optional HTTP and WebSocket RPC ports. HTTP is enabled
@@ -626,11 +632,12 @@ Repeat the canonical-chain check with a fresh height a few blocks behind the
 local tip:
 
 ```bash
-<OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' <LOCAL_RPC>
-<OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
+<OPERA> attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' <LOCAL_RPC>
+<OPERA> attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://rpc.vinuchain.org
 ```
 
-Expected: identical non-null hashes. If they differ, ask us at once.
+Expected: the same `hash` and the same `stateRoot`, and a local height that keeps advancing.
+If a value differs or the height stands still, ask us at once.
 [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
 says when you can stop a validator. Do not move to the next validator, or start a stopped one
 again, until the coordinator approves recovery.
@@ -698,12 +705,17 @@ blocks behind the local tip and replace `<HEIGHT>` in both commands:
 ```bash
 <OPERA> attach --exec 'vc.blockNumber' <LOCAL_RPC>
 
-<OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' <LOCAL_RPC>
-<OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
+<OPERA> attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' <LOCAL_RPC>
+<OPERA> attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://rpc.vinuchain.org
 ```
 
-Expected: the two hashes are identical. Also confirm the local height and peer
-count continue to advance. This is the observable completion state.
+Expected: the same `hash` and the same `stateRoot`. Also confirm that the local height
+continues to advance and that the peer count is at its normal level. This is the observable
+completion state.
+
+If a value differs or the height stands still, don't stop a validator because of that alone:
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) says what
+to do first.
 
 ## Rollback and recovery
 
@@ -740,7 +752,7 @@ from signing over its earlier events. Even with these files, keep validation dis
 until the network is in a later epoch than the last event that the validator signed
 ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 Also keep it disabled until version `v2.0.51-elemont`, chain ID `207`,
-advancing height, and a same-height canonical hash all verify and the
+advancing height, and the public `hash` and `stateRoot` at the same height all verify and the
 coordinator authorizes emission.
 
 ## Troubleshooting
@@ -772,7 +784,8 @@ including its steps that protect a validator from signing twice.
 **Never start a second node with the same validator key,** not even for a test: your
 validator can be slashed.
 
-**Verify:** the node starts, and its block hash matches a public one at the same height.
+**Verify:** the node starts, its height advances, and its block `hash` and `stateRoot` match
+the public RPC at the same height.
 
 ### Startup reports missing transaction data or Payback cache warm-up failure
 
@@ -786,7 +799,8 @@ upgrade coordinator, restore a stage-matched indexed snapshot whose manifest
 meets the recovery requirements above, using `v2.0.51-elemont`.
 
 **Verify:** the known transaction returns block `14551915`, warm-up completes,
-and the node matches a public block hash at the same height.
+the height keeps advancing, and the node matches the public block `hash` and `stateRoot` at the
+same height.
 
 ### `wrong event epoch hash`
 
@@ -805,9 +819,9 @@ not downgrade. Restore a coordinator-approved, stage-matched snapshot on
 `v2.0.51-elemont` using its verified manifest. For a validator, follow every step of the
 [recovery guide](snapshot-recovery.md): they protect it from signing twice.
 
-**Verify:** local and public hashes match at the same height, and the network is in a later
-epoch than the last event that the validator signed, before the validator is allowed to emit
-again.
+**Verify:** the local height advances, the block `hash` and `stateRoot` match the public RPC
+at the same height, and the network is in a later epoch than the last event that the
+validator signed, before the validator is allowed to emit again.
 
 ### The version is new but the height does not advance
 
@@ -861,8 +875,8 @@ a backtrace flag or the validator intentionally signs through a smartcard,
 leave the node as it is and ask the coordinator before you go on.
 
 **Verify:** the immediate restart checkpoint passes: the process stays active,
-height advances, peers return toward their baseline, and the fixed-height block
-hash matches the public RPC.
+height advances, peers return toward their baseline, and the block `hash` and
+`stateRoot` at a fixed height match the public RPC.
 
 ## See also
 

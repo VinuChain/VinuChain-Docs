@@ -417,7 +417,7 @@ Version: 2.0.51-elemont
 | VinuLatestEVM transaction gas cap                         | Over-cap transactions are rejected by txpool/state transition; `eth_estimateGas` caps at the fork limit                                               |
 | SFC version                                               | `version()` returns `0x333035` (`"305"`)                                                                                                              |
 | `Economy.QuotaCacheAddress`                               | `0x89D1cBD9DEAaB4dFf6f800a336FBDd9A5c6829e4`                                                                                                          |
-| Block hash vs peer                                        | Identical                                                                                                                                             |
+| Block `hash` and `stateRoot` vs public RPC                | Identical at the same height                                                                                                                          |
 | `rpc_modules` returns                                     | Includes `"vc":"1.0"` (`vc_getPaybackBalance`)                                                                                                        |
 | `vc_getPaybackBalance` call                               | Returns hex-encoded wei (or `0x0` for ineligible addresses / Podgorica inactive)                                                                      |
 
@@ -427,23 +427,34 @@ Version: 2.0.51-elemont
 
 ### Verify you're on the correct chain
 
-Confirm your node is on the same chain as the network:
+Confirm your node is on the same chain as the network. Run these commands in `$HOME/vinuchain-upgrade/build`, as the user that runs the node. Otherwise `opera.ipc` can refuse the connection. If a service runs the node as another user, write `sudo -u <user> <EXECSTART_PATH> attach --datadir <datadir>` in place of `./opera attach`. `<EXECSTART_PATH>` is the binary that the service starts:
 
 ```bash
-curl -s -X POST http://localhost:18545/ \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"eth_getBlockByNumber","params":["latest",false],"id":1}' \
-  | jq -r '"Block \(.result.number): \(.result.hash)"'
+./opera attach --exec 'vc.blockNumber' <datadir>/opera.ipc   # the local height
+
+# <HEIGHT>: a few blocks below the local height, the same in both commands
+./opera attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' <datadir>/opera.ipc
+./opera attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://testnet-rpc.vinuchain.org
 ```
 
-The block number is returned as a hex quantity (e.g. `0x1705f0`) — `jq`'s `tonumber` does not parse hex, so print it as-is. Compare the block number and hash against the public RPC or another validator's node; if they match, you are on the correct chain. (For a decimal value, run `printf '%d\n' 0x1705f0`.)
+Both the `hash` and the `stateRoot` have to match. The `hash` is the ID of the event that decided the block, so it can match even when your node's state is wrong. An error such as `Cannot read property 'hash' of undefined` means that the node doesn't have that block yet. Choose a lower height then, or wait.
+
+In Docker, run `opera` inside the container. In an image built from our Dockerfile, this is the default path of `opera.ipc`. If you use `--datadir`, it is in that folder instead:
+
+```bash
+docker exec opera opera attach --exec 'vc.blockNumber' /home/opera/.vinuchain/opera.ipc
+```
+
+Then read the local height again after five minutes. It must be higher: a node that has stopped still matches on its older blocks. A healthy testnet can go almost three minutes without a new block.
+
+If a value differs or the height stands still, don't stop a validator because of that alone: [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) says what to do first.
 {% endstep %}
 
 {% step %}
 
 ### Clean up rollback artifacts
 
-If you kept a copy of your previous `opera` binary (or any other upgrade-related files) outside the scope of this guide, you can delete them once your validator has been running cleanly on the new binary for at least one full epoch and you've confirmed the chain hash matches in the previous step.
+If you kept a copy of your previous `opera` binary (or any other upgrade-related files) outside the scope of this guide, you can delete them once your validator has been running cleanly on the new binary for at least one full epoch and both values matched in the previous step.
 
 ```bash
 # Example — adapt to wherever you stashed the old binary
