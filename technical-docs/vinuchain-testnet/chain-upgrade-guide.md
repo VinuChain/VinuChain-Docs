@@ -4,7 +4,7 @@
 
 ## Latest release
 
-`v2.0.51-elemont` is the current release for every testnet node. It contains a security fix, so update every node, first any node whose `trace` calls others can reach. It has no consensus, rules or state change over v2.0.47, which activated `SfcV2Patch10` on 2026-08-20.
+`v2.0.51-elemont` is the current release for every testnet node. It contains a security fix, so update every node. Update nodes that expose `trace` over HTTP or WebSocket first. If you can't update such a node yet, remove `trace` from `--http.api` and `--ws.api` and restart it. It has no consensus, rules or state change over v2.0.47, which activated `SfcV2Patch10` on 2026-08-20.
 
 | Item | Value |
 | --- | --- |
@@ -90,6 +90,8 @@ git fetch --tags
 git checkout v2.0.51-elemont
 git rev-parse HEAD
 # Expected: 3c2a530057298a43b17d473fe438b138ee52e50d
+# Keep the previous binary for a rollback.
+if [ -e build/opera ]; then cp -a build/opera "build/opera.old.$(date -u +%Y%m%dT%H%M%SZ)"; fi
 make opera
 # Binary is at $HOME/vinuchain-upgrade/build/opera
 ```
@@ -102,16 +104,21 @@ make opera
 {% code title="Download and verify the release binary" overflow="wrap" %}
 
 ```bash
+(
+set -e
 mkdir -p $HOME/vinuchain-upgrade/build
 cd $HOME/vinuchain-upgrade/build
-curl -LO https://github.com/VinuChain/VinuChain/releases/download/v2.0.51-elemont/opera-v2.0.51-elemont-linux-amd64
-sha256sum -c <<< "dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2  opera-v2.0.51-elemont-linux-amd64"
-mv opera-v2.0.51-elemont-linux-amd64 opera
-chmod +x opera
-
+curl -fLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.51-elemont/opera-v2.0.51-elemont-linux-amd64
+echo "dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2  opera-v2.0.51-elemont-linux-amd64" | sha256sum -c -
+chmod +x opera-v2.0.51-elemont-linux-amd64
 # Prove it runs on THIS host before you stop the node. The official binary
 # requires GLIBC_2.34 and runs on Ubuntu 22.04 (glibc 2.35).
-./opera version   # must print 2.0.51-elemont
+./opera-v2.0.51-elemont-linux-amd64 version   # must print 2.0.51-elemont
+# Keep the previous binary for a rollback.
+if [ -e opera ]; then cp -a opera "opera.old.$(date -u +%Y%m%dT%H%M%SZ)"; fi
+mv -f opera-v2.0.51-elemont-linux-amd64 opera
+)
+[ $? -eq 0 ] && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 {% endcode %}
@@ -148,7 +155,9 @@ docker run --rm --entrypoint opera <NEW_IMAGE> version
 
 ### Stop your node
 
-**Validators: restart one at a time**, and only while validators with at least 75% of the active stake stay online without yours. The network stops at about two thirds. [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety) shows how to check it.
+**Validators: restart one at a time**, and only while validators with at least 75% of the active stake stay online without yours. The network stops at about two thirds. If less than 75% would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety) shows how to check it.
+
+**Check your launch command for `--tracenode=false`.** From v2.0.51 it turns tracing off. It used to turn it on. If the node should keep recording traces, change it to `--tracenode` before you start the new binary.
 
 Look for files in the datadir that you did not create:
 
@@ -314,6 +323,9 @@ Find the binary that the service runs, then install the new one at that path:
 
 ```bash
 systemctl show opera -p ExecStart
+# Keep the previous binary for a rollback. If the service runs the file in
+# vinuchain-upgrade/build, skip the next two commands: the new one is already there.
+sudo cp -a <EXECSTART_PATH> "<EXECSTART_PATH>.old.$(date -u +%Y%m%dT%H%M%SZ)"
 sudo install -m 0755 $HOME/vinuchain-upgrade/build/opera <EXECSTART_PATH>
 <EXECSTART_PATH> version
 # Expected: Version: 2.0.51-elemont
@@ -458,7 +470,7 @@ That guide uses the correct `opera validator new` command for generating a valid
 
 Before a new upgrade seals, rollback is a coordinated swap back to the previous binary. After it seals, its bytecode and rules stay in chain state, and an older binary that does not know them diverges.
 
-The testnet has sealed everything through `SfcV2Patch10`, so do not go below v2.0.47. v2.0.47 to v2.0.51 share the same rules and state, so you can swap between them. Pass `--datadir` explicitly when you go back to v2.0.47: that release opens any existing `~/.vinuchain`, even an empty one, before a populated `~/.opera`.
+The testnet has sealed everything through `SfcV2Patch10`, so do not go below v2.0.47. v2.0.47 to v2.0.51 share the same rules and state, so you can swap between them. Versions before v2.0.51 lack its security fix, so use them only for a short time, and first remove `trace` from `--http.api` and `--ws.api`. Pass `--datadir` explicitly when you go back to v2.0.47: that release opens any existing `~/.vinuchain`, even an empty one, before a populated `~/.opera`.
 
 **After the `SfcV2Patch10` seal, no published genesis is a valid fresh-install bootstrap.** Every testnet genesis preset — including the 2026-07-11 one — pre-dates the Patch10 activation, so replaying it under `v2.0.47-elemont` or newer stages Patch10 at a local seal the live chain never performed and diverges with `wrong event epoch hash`. The binary refuses those presets for fresh installs and points at the current snapshot instead. Until a post-Patch10 genesis is regenerated, **fresh installs restore from the snapshot**.
 
@@ -564,7 +576,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 **Recovery procedure (testnet) — chaindata snapshot:**
 
 1. Stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host.
-2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before deleting anything. These are your validator key material — losing them means losing validator identity on-chain. On a validator, also copy `<datadir>/go-opera/emitter/`, after opera has stopped. It records the last event that your validator signed. Without it, a restored validator can sign a second event with the same sequence number in the same epoch. That is a doublesign, and it permanently deactivates the validator. If these files are lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
+2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before deleting anything. These are your validator key material — losing them means losing validator identity on-chain. On a validator, also copy `<datadir>/go-opera/emitter/`, after opera has stopped. It records the last event that your validator signed. Without it, a restored validator can sign a second event with the same sequence number in the same epoch. That is a doublesign, and it permanently deactivates the validator. Even with these files, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
 3. Delete the stale chaindata in place (keeping keystore, nodekey and the emitter files):
 
    ```bash
@@ -579,11 +591,11 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    ```bash
    cd <datadir>
    SNAPSHOT_URL="https://vinu-blockchain-genesis.s3.amazonaws.com/chaindata-snapshots/testnet-chaindata-v2.0.47-elemont-20260820T113052Z-clean.tar.gz"
-   curl -LO "$SNAPSHOT_URL"
-   # verify integrity
-   echo "56fb6ed4ca88f4fe202444180036b1a5920560d1879110716d6ae74befa2409d  ${SNAPSHOT_URL##*/}" | sha256sum -c -   # must print: OK
-   tar -xzf "${SNAPSHOT_URL##*/}" --exclude='go-opera/emitter'
-   rm "${SNAPSHOT_URL##*/}"
+   # the checksum line must print: OK
+   curl -fLO "$SNAPSHOT_URL" \
+     && echo "56fb6ed4ca88f4fe202444180036b1a5920560d1879110716d6ae74befa2409d  ${SNAPSHOT_URL##*/}" | sha256sum -c - \
+     && tar -xzf "${SNAPSHOT_URL##*/}" --exclude='go-opera/emitter' \
+     && rm "${SNAPSHOT_URL##*/}"
    ```
 
    **Sanity-check the extraction before restarting opera.** Every snapshot published from 2026-04-24 onwards (including this one) includes a `SNAPSHOT_INFO.txt` at the tarball root, so it lands in your datadir automatically on extraction. Read it before starting opera:
@@ -870,7 +882,7 @@ Do not run `opera snapshot prune-gossip` or `opera snapshot prune-receipts` on a
 
 - **Peer-progress drift caps removed (v2.0.8).** `validatePeerProgress` no longer rejects peers more than 1,000 epochs / 5,000 blocks ahead. The deeper acceptance gate (`lightCheck`, `epochcheck.ErrNotRelevant`) already prevents abuse.
 - **Per-peer event quota raised (v2.0.7).** `peerEventQuota` and `peerStreamQuota` raised from 200/100 to 3,250 (matches `EventsBufferLimit.Num`). DoS guarantee preserved by `Config.Validate()` — a single peer is bounded to ≤50% of capacity.
-- **Tracing.** From v2.0.51, `trace_filter` returns an error if the answer would have more than 10,000 entries. Use a smaller block range, or page with `count` and `after`. `after` also works without `count`. Earlier versions cut the answer off at 10,000 without notice. Span-leak fix on tracing on/off. `traceBlock` bounds-checks malformed receipts.
+- **Tracing.** From v2.0.51, `trace_filter` returns an error if the answer would have more than 10,000 entries. Use a smaller block range, or page with `count` (at most 10,000) and `after`. `after` also works without `count`. Earlier versions cut off calls without `count` at 10,000 entries without notice. Span-leak fix on tracing on/off. `traceBlock` bounds-checks malformed receipts.
 - **`eth_feeHistory`** copies the tips slice per entry (was sharing backing array — mutations cross-contaminated).
 - **Gas accounting.** Block-vote gas calc uses overflow-safe addition. Gas oracle guards against `MaxAllocPeriod=0`. `MinGasPrice=0` is rejected.
 - **EVM.** `eth_call` enforces `MaxCodeSize` even when code comes from `stateOverride`.

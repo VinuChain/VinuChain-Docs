@@ -26,13 +26,17 @@ Swap the binary in place and let it sync forward. You only need these steps:
 **Before step 3, check two things for `v2.0.51-elemont`:**
 
 - Run `eth_config` on your node as the release notes show. The answer must contain
-  `"activationBlock":14707397` and `"forkId":"0xa8d29e24"`. If not, do not update:
-  [report it](#startup-refuses-the-datadir).
+  `"activationBlock":14707397` and `"forkId":"0xa8d29e24"`. If not, do not update, and
+  leave the node as it is. Send the answer and the output of `opera version`, but no keys
+  and no passwords: open an [issue](https://github.com/VinuChain/VinuChain/issues) or write
+  to [hello@vinuchain.org](mailto:hello@vinuchain.org).
 - `--tracenode=false` now turns tracing off. It used to turn it on. If your command has it
   and the node should keep recording traces, change it to `--tracenode`.
 
 **Validators: restart one at a time**, and only while validators with at least 75% of
-the active stake stay online without yours. The network stops at about two thirds. After the start, the log shows
+the active stake stay online without yours. The network stops at about two thirds. If
+less than 75% would stay online, or you aren't sure, ask us first:
+[hello@vinuchain.org](mailto:hello@vinuchain.org). After the start, the log shows
 `Emitting is paused` for about 5 minutes. Do not restart the node in this time. Then
 check for new `New event emitted` lines with your validator ID.
 [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
@@ -46,8 +50,8 @@ This page will **not** repair a node whose datadir predates the seals — whethe
 `v2.0.0-rc.1` through the activation window or was cleanly stopped before it.
 The network has already sealed the ELEMONT flags at fixed blocks. An older ELEMONT binary
 activates them at the node's own next epoch seal instead, so the node diverges.
-`v2.0.51-elemont` checks this at startup and refuses such a datadir: see
-[Startup refuses the datadir](#startup-refuses-the-datadir). If you are still on `v2.0.0-rc.1`, or your logs show `wrong event epoch hash`, or
+`v2.0.51-elemont` checks this at startup and refuses such a datadir. Don't start an older
+ELEMONT binary on it instead. If you are still on `v2.0.0-rc.1`, or your logs show `wrong event epoch hash`, or
 `eth_currentEpoch` is behind the public RPC and not catching up, follow
 [Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md)
 instead.
@@ -308,7 +312,8 @@ continues using a populated `~/.opera` when `~/.vinuchain` is absent or only an
 unused shell. If both directories contain chain state, `dumpconfig` reports
 `~/.vinuchain`. If that differs from the old effective `DataDir`, add
 `--datadir "<DATADIR>"` to both the staged check and the recorded launch method,
-then rerun `dumpconfig`. This explicit pin is the only permitted launch change.
+then rerun `dumpconfig`. Apart from this pin, `--bootnodes` and the
+`--tracenode=false` correction at the top of this page, do not change the launch command.
 Abort if the old and staged effective values still differ.
 
 Only if the node still runs `v2.0.0-rc.1`, keep a verified copy of that binary. Skip
@@ -381,12 +386,13 @@ deliberately excludes identity files.
 
 - Before the first validator stop, a named coordinator must post a timestamped
   **GO** in the designated validator channel. The message must confirm that the
-  ready/online validator IDs represent more than two-thirds of active stake,
+  ready/online validator IDs represent more than two-thirds of active stake (the limit used
+  on 29 August 2026, today it is at least 75%),
   name the recovery owner, and identify where stage-matched snapshot manifests,
   checksums, and restore instructions will be posted. Save the message link and
   do not proceed without it.
-- Validators must coordinate a staggered restart and keep more than two-thirds
-  of active stake participating. Restart one validator at a time and wait for
+- Validators must coordinate a staggered restart and keep validators with at least 75% of
+  the active stake online. Restart one validator at a time and wait for
   its immediate canonical-hash checkpoint before moving to the next.
 - A live filesystem copy is not a valid LevelDB backup. A non-validator RPC
   node may use a storage-level snapshot taken while fully stopped. A validator
@@ -396,8 +402,8 @@ deliberately excludes identity files.
   both supported bootstraps are published: the post-seal-5 chaindata snapshot
   and the regenerated post-ELEMONT genesis — see
   [Bootstrap the Chain Data](../nodes-and-validators/read-only-node.md#bootstrap-the-chain-data). Replaying the
-  **original** 2024 mainnet genesis under `v2.0.51-elemont` remains prohibited;
-  it seals the ELEMONT flags at different blocks and diverges.
+  **original** 2024 mainnet genesis remains prohibited: it seals the ELEMONT flags at
+  different blocks and diverges. `v2.0.51-elemont` refuses it for a fresh install.
 - Leave the new process running between seals. In particular, **do not restart
   a validator from seal 1 until seal 3 is observed**. Seal 1 changes the
   Payback contract address, and the two-epoch cache replay window makes a
@@ -569,14 +575,17 @@ CRIT Bootstrap URL invalid ... err="lookup <host>: no such host"
 | Mainnet RPC (`rpc.vinuchain.org`) | `35.161.54.139:3000` |
 | Mainnet bootnode | `188.165.195.122:3000` |
 
-Apart from `--bootnodes`, do not add `--port`, `--http`, `--ws`, or `--nat`
+Apart from `--bootnodes` and the `--tracenode=false` correction at the top of this page, do
+not change the command: do not add `--port`, `--http`, `--ws`, or `--nat`
 during the cutover. Do not change `--datadir` or the working directory. If the
 old command omitted `--datadir` and both effective configurations matched, keep
 it omitted. If pre-flight required the explicit datadir pin, use that one
 recorded change.
 
 A healthy node logs no `Staged ... upgrade` lines, because every mainnet upgrade
-has sealed. Lines like these are a warning sign:
+has sealed. `v2.0.51-elemont` refuses a datadir that predates the seals. It can only still
+log `Staged VinuLatestEVM`, for a datadir that stopped just before the last seal, and that
+is correct. Older ELEMONT binaries start anyway and log lines like these:
 
 ```text
 Staged SfcV2 upgrade from binary rules; will activate at next epoch seal
@@ -584,7 +593,7 @@ Staged Shanghai upgrade from binary rules; will activate at next epoch seal
 Deferring Cancun upgrade from binary rules until Shanghai is active
 ```
 
-If you see them, stop the node before its next epoch seal. Its datadir predates the
+If you see these, stop the node before its next epoch seal. Its datadir predates the
 seals and will diverge. Follow
 [Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md).
 
@@ -710,10 +719,10 @@ and restore commands. Keep the old datadir quarantined rather than deleting it.
 For a validator, restore its own backed-up keystore and `nodekey` only to the
 recorded paths and permissions; never copy identity files from a snapshot.
 Also copy `go-opera/emitter/` from the quarantined datadir. It keeps the validator
-from signing over its earlier events. If it is lost, keep validation disabled
+from signing over its earlier events. Even with these files, keep validation disabled
 until the network is in a later epoch than the last event that the validator signed
 ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
-Keep validation disabled until version `v2.0.51-elemont`, chain ID `207`,
+Also keep it disabled until version `v2.0.51-elemont`, chain ID `207`,
 advancing height, and a same-height canonical hash all verify and the
 coordinator authorizes emission.
 
@@ -724,17 +733,27 @@ coordinator authorizes emission.
 **Symptom:** after the update to `v2.0.51-elemont`, the node stops at startup with
 `this datadir belongs to the ... network but ...`.
 
-**Cause:** the upgrades recorded in the datadir differ from the history of mainnet. The
-check runs before the node joins the network, so a validator has not emitted anything.
+**Cause:** the datadir stopped before the ELEMONT seals, or the upgrades recorded in it
+differ from the history of mainnet. The check runs before the node joins the network, so a
+validator has not emitted anything.
 
-**Correction:** do not delete or change the datadir. Start the old binary again with the
-same flags. Then send the full message, `opera version` and the output of `eth_config`, but
-no keys and no passwords: open an [issue](https://github.com/VinuChain/VinuChain/issues) or
-write to <hello@vinuchain.org>. Wait for an answer before you restore a snapshot. Never
-start a second node with the same validator key.
+**Correction:** do not delete or change the datadir, and do not remove the validator's own
+files in it.
 
-If the old version also stops or no longer follows the network, follow
-[Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md) from the start.
+*If the node followed mainnet until this update,* start the old binary again with the same
+datadir and validator flags. Older versions lack the security fix, so use them only for a
+short time, and first turn `--http` and `--ws` off, as in
+[Rollback and recovery](#rollback-and-recovery). Then send the full message, `opera version`
+and the output of `eth_config` (through `opera attach`), but no keys and no passwords: open
+an [issue](https://github.com/VinuChain/VinuChain/issues) or write to [hello@vinuchain.org](mailto:hello@vinuchain.org). Wait for an answer before you restore a snapshot.
+
+*If the node missed the ELEMONT seals,* or the old version also stops or no longer follows
+the network, do not keep running an older binary on this datadir. Follow
+[Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md) from the start,
+including its steps that protect a validator from signing twice.
+
+**Never start a second node with the same validator key,** not even for a test: your
+validator can be slashed.
 
 **Verify:** the node starts, and its block hash matches a public one at the same height.
 
@@ -784,8 +803,9 @@ pre-upgrade level.
 
 ### Rules still show the old flags
 
-**Symptom:** the node is healthy on `v2.0.51-elemont`, but `vc_getRules` still
-shows the pre-upgrade rule set.
+**Symptom:** a node on `v2.0.50-elemont` or older runs, but `vc_getRules` still
+shows the pre-upgrade rule set. `v2.0.51-elemont` stops at startup instead: see
+[Startup refuses the datadir](#startup-refuses-the-datadir).
 
 **Cause:** the datadir stopped before the ELEMONT seals, or diverged from mainnet.
 All five seals finished by 30 August 2026.

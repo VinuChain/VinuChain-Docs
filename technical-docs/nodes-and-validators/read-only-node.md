@@ -142,7 +142,38 @@ A new node needs an existing copy of the chain before it can follow the network.
 
 Historically that was done by replaying a **genesis file** — a configuration file describing the network's initial state — from block zero. **The original genesis files are no longer valid on either network.** Both mainnet and testnet have since activated consensus upgrades at specific epoch seals, and a replay from an old genesis re-applies those upgrades at the wrong blocks, producing a node the network rejects.
 
-Bootstrap from the published chaindata snapshot for your network instead:
+Bootstrap from the published chaindata snapshot for your network instead.
+
+#### Check for an existing datadir
+
+Always extract a snapshot into a new folder, never over an existing datadir. If
+`build/datadir` already exists from an earlier start or attempt, do this from `VinuChain/`
+before the download:
+
+1. Stop the node and wait until its process has ended. `pgrep -af opera` must not list it.
+2. Move the folder aside:
+
+   ```bash
+   (validator)$ mv build/datadir "build/datadir.old.$(date -u +%Y%m%dT%H%M%SZ)"
+   ```
+
+3. If you keep a wallet or the node's identity in the old folder, copy them back after you
+   extract the snapshot and before the first start:
+
+   ```bash
+   (validator)$ cp -a build/datadir.old.<DATE>/keystore build/datadir/
+   (validator)$ mkdir -p build/datadir/go-opera
+   (validator)$ cp -a build/datadir.old.<DATE>/go-opera/nodekey build/datadir/go-opera/
+   ```
+
+Keep the old folder until the new node is in sync. Until then, the disk needs space for
+both folders and the download. If the datadir belongs to a validator, don't use these
+steps: follow the recovery guide for
+[mainnet](../vinuchain-mainnet/snapshot-recovery.md) or
+[testnet](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash),
+which protect it from signing twice.
+
+#### Download and extract
 
 **Mainnet:**
 
@@ -156,9 +187,9 @@ SHA256: `969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31` (tip 
 
 ```bash
 # download, verify, extract  (needs zstd)
-(validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
-(validator)$ echo "969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31  mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst" | sha256sum -c -
-(validator)$ cd build && tar -I zstd -xf ../mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
+(validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst \
+    && echo "969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31  mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst" | sha256sum -c - \
+    && cd build && tar -I zstd -xf ../mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
 ```
 
 {% hint style="warning" %}
@@ -201,7 +232,7 @@ After either line, leave the flag off.
 
 **Testnet:**
 
-Current testnet installs must restore the latest chaindata snapshot instead of replaying from a genesis file. The testnet upgrade guide has its [address and checksum](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) and the [restore steps](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash). On a new machine, from `VinuChain/` create the datadir with a full path — `mkdir -p "$PWD/build/datadir"` — and follow the restore steps from the download step, passing that full path wherever they write `<datadir>`. The steps `cd` into `<datadir>` and then read `<datadir>/SNAPSHOT_INFO.txt`, so a relative path such as `build/datadir` fails once you are inside it; use the full path. Return to `VinuChain/` before the start command below, which runs `cd build/` with `--datadir ./datadir` — the same `build/datadir`.
+Current testnet installs must restore the latest chaindata snapshot instead of replaying from a genesis file. The testnet upgrade guide has its [address and checksum](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) and the [restore steps](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash). First [check for an existing datadir](#check-for-an-existing-datadir). On a new machine, from `VinuChain/` create the datadir with a full path — `mkdir -p "$PWD/build/datadir"` — and follow the restore steps from the download step, passing that full path wherever they write `<datadir>`. The steps `cd` into `<datadir>` and then read `<datadir>/SNAPSHOT_INFO.txt`, so a relative path such as `build/datadir` fails once you are inside it; use the full path. Return to `VinuChain/` before the start command below, which runs `cd build/` with `--datadir ./datadir` — the same `build/datadir`.
 
 {% hint style="warning" %}
 **Do not bootstrap current testnet from genesis files or pre-v2.0.47 snapshots.** Nodes that missed a seal-time upgrade compute a different epoch-state hash and reject current-tip events with `err="wrong event epoch hash"`.

@@ -41,10 +41,10 @@ Follow [§4.1](#id-4.1-syncing-error), then start your [validator](become-a-vali
 Always pass `-L` (follow redirects) and `-f` (fail loudly on an HTTP error):
 
 ```bash
-curl -fLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.51-elemont/opera-v2.0.51-elemont-linux-amd64
-echo "dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2  opera-v2.0.51-elemont-linux-amd64" | sha256sum -c -
-chmod 0755 opera-v2.0.51-elemont-linux-amd64
-./opera-v2.0.51-elemont-linux-amd64 version
+curl -fLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.51-elemont/opera-v2.0.51-elemont-linux-amd64 \
+  && echo "dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2  opera-v2.0.51-elemont-linux-amd64" | sha256sum -c - \
+  && chmod 0755 opera-v2.0.51-elemont-linux-amd64 \
+  && ./opera-v2.0.51-elemont-linux-amd64 version
 ```
 
 Expected: `opera-v2.0.51-elemont-linux-amd64: OK`, a 39,383,032-byte file, and `Version: 2.0.51-elemont`. `curl -O` writes mode 644, so the `chmod` is required — and it comes *after* the checksum so the file only becomes executable once it is verified.
@@ -108,7 +108,7 @@ Restart them one at a time. **Before each stop, including the first**, check the
 
 * Set `var E = sfcc.currentEpoch()` and list the active validator IDs with `sfcc.getEpochValidatorIDs(E)`.
 * Read each ID's weight with `sfcc.getEpochReceivedStake(E, id)`. The `receivedStake` field from `getValidator` can change before those changes count toward consensus.
-* Add the weights of the validators you can confirm are emitting, excluding the one you plan to stop. Continue only if that sum is **at least 75%** of the weight of **all** active validators. The network stops at about two thirds, so don't plan close to that limit. If the epoch changes, repeat the check.
+* Add the weights of the validators you can confirm are emitting, excluding the one you plan to stop. Continue only if that sum is **at least 75%** of the weight of **all** active validators. The network stops at about two thirds, so don't plan close to that limit. If less than 75% would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). If the epoch changes, repeat the check.
 
 1. `ps -eo pid,cmd | grep '[o]pera'` → note each PID and its full command line.
 2. Save the command line and working directory of the one you are restarting: `cat /proc/$PID/cmdline > "$HOME/node-$PID.cmdline.bin"` and `readlink /proc/$PID/cwd`. Keep one file per PID, and check that it isn't empty before you stop the process. Copying a 130-character public key by hand is error-prone.
@@ -205,7 +205,7 @@ If your node is in dirty state (it may happen occasionally), do a fresh resync a
 * Back up the validator identity files (`<datadir>/keystore/`, `<datadir>/go-opera/nodekey`) and `<datadir>/go-opera/emitter/`, which protects a validator from a doublesign, then move the broken datadir aside (the legacy default is `~/.opera`)
 * Rebuild the current binary: `cd VinuChain && git fetch --tags && git checkout v2.0.51-elemont && make opera` (requires Go 1.26.12+). On a new machine, run `git clone https://github.com/VinuChain/VinuChain.git` first.
 * Bootstrap the datadir again — see [Read-Only Node → Bootstrap the Chain Data](read-only-node.md). A fresh datadir cannot be replayed from an old genesis file on either network, and starting opera on an empty datadir with no bootstrap fails with `Failed to make engine: missing --genesis flag for an empty datadir`.
-* Put the backed-up files back in the same places in the new datadir, replacing any `go-opera/emitter/` that came with a snapshot. If your `go-opera/emitter/` is lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3).
+* Put the backed-up files back in the same places in the new datadir, replacing any `go-opera/emitter/` that came with a snapshot. Even with your own `go-opera/emitter/`, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3).
 * Run your node again in read mode
 
 ### **4.2 Slow syncing** <a href="#id-4.2-slow-syncing" id="id-4.2-slow-syncing"></a>
@@ -398,7 +398,7 @@ Anything `>= v2.0.8-elemont` clears the drift-cap lockout; `v2.0.51-elemont` is 
 - **Long-dead, corrupted, or stale across a fork seal** → a stale datadir replays historical forks under the wrong rules and halts with `WARN Incoming event rejected ... err="wrong event epoch hash"`. Restore from the latest chaindata snapshot per [Chain Upgrade Guide → wrong event epoch hash](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash). For any validator dead more than a few hours this is the reliable path.
 
 {% hint style="warning" %}
-**Preserve your identity files.** Back up `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` before deleting any chaindata. On a validator, also back up and keep `<datadir>/go-opera/emitter/`: it records the last event that your validator signed, and without it the restored validator can doublesign. If these files are lost, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3). The published snapshots deliberately exclude `nodekey`, `keystore/`, `static-nodes.json`, and `trusted-nodes.json`, so extracting one over your datadir keeps your validator identity intact. **Do not resync from any published testnet genesis** — every one predates the sealed `SfcV2Patch10` activation. Restore the verified post-Patch10 snapshot instead; see the [Chain Upgrade Guide's *Fresh install?* note](../vinuchain-testnet/chain-upgrade-guide.md).
+**Preserve your identity files.** Back up `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` before deleting any chaindata. On a validator, also back up and keep `<datadir>/go-opera/emitter/`: it records the last event that your validator signed, and without it the restored validator can doublesign. Even with these files, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](#migration-to-a-new-server), step 3). The published snapshots deliberately exclude `nodekey`, `keystore/`, `static-nodes.json`, and `trusted-nodes.json`, so extracting one over your datadir keeps your validator identity intact. **Do not resync from any published testnet genesis** — every one predates the sealed `SfcV2Patch10` activation. Restore the verified post-Patch10 snapshot instead; see the [Chain Upgrade Guide's *Fresh install?* note](../vinuchain-testnet/chain-upgrade-guide.md).
 {% endhint %}
 {% endstep %}
 

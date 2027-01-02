@@ -158,8 +158,8 @@ launch command would still start the old one.
 
 ```bash
 OPERA=<absolute path of the opera binary that your node runs>
-curl -fsSLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.51-elemont/opera-v2.0.51-elemont-linux-amd64
-echo "dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2  opera-v2.0.51-elemont-linux-amd64" \
+curl -fsSLO https://github.com/VinuChain/VinuChain/releases/download/v2.0.51-elemont/opera-v2.0.51-elemont-linux-amd64 \
+  && echo "dcd43cf58a7aad875d1b58e1f2682c0ae7c205aaf412892cd4dc66db53eb0cf2  opera-v2.0.51-elemont-linux-amd64" \
   | sha256sum -c - \
   && sudo install -m 755 opera-v2.0.51-elemont-linux-amd64 "$OPERA"   # must print: OK
 "$OPERA" version     # must print 2.0.51-elemont
@@ -175,8 +175,8 @@ Requires x86-64 Linux with glibc `2.34` or newer.
 BASE=https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5
 F=mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
 
-curl -fL -O "$BASE/$F"
-echo "969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31  $F" | sha256sum -c -   # must print: OK
+curl -fL -O "$BASE/$F" \
+  && echo "969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31  $F" | sha256sum -c -   # must print: OK
 ```
 
 | | |
