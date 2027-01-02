@@ -9,7 +9,8 @@ between 29 and 30 August 2026; the current mainnet release is
 a security fix, so every node should update. If others can reach `trace` on your HTTP or
 WebSocket server, update that node first. The
 [release notes](https://github.com/VinuChain/VinuChain/releases/tag/v2.0.51-elemont) say what
-to do until then.
+to do until then. That also needs a restart. For a validator, ask us first, even where the
+release notes don't say so.
 
 This page is for a node **already running an ELEMONT binary**: a healthy node that
 you update from `v2.0.50-elemont` or `v2.0.49-elemont`, or one that is behind the tip.
@@ -33,14 +34,17 @@ Swap the binary in place and let it sync forward. You only need these steps:
 - `--tracenode=false` now turns tracing off. It used to turn it on. If your command has it
   and the node should keep recording traces, change it to `--tracenode`.
 
-**Validators: restart one at a time**, and only while validators with at least 75% of
-the active stake stay online without yours. The network stops at about two thirds. If
-less than 75% would stay online, or you aren't sure, ask us first:
-[hello@vinuchain.org](mailto:hello@vinuchain.org). After the start, the log shows
+**Validators: restart one at a time, and ask us before every stop:**
+[hello@vinuchain.org](mailto:hello@vinuchain.org). Don't stop yours until we have answered
+and agreed a time with you.
+[Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
+explains why, and lists what to check just before each stop (step 3) and after each start
+(step 6). Use the commands on this page to stop and start the node. If you think
+that your node has left the network's chain, don't stop it at once: see
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node).
+After the start, the log shows
 `Emitting is paused` for about 5 minutes. Do not restart the node in this time. Then
 check for new `New event emitted` lines with your validator ID.
-[Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
-shows how to check the stake and the events.
 
 The other steps are a record of the 2026-08-29 move from `v2.0.0-rc.1`. Skip any
 check that expects `v2.0.0-rc.1`, which will fail on your node. The **GO** message
@@ -51,7 +55,7 @@ This page will **not** repair a node whose datadir predates the seals — whethe
 The network has already sealed the ELEMONT flags at fixed blocks. An older ELEMONT binary
 activates them at the node's own next epoch seal instead, so the node diverges.
 `v2.0.51-elemont` checks this at startup and refuses such a datadir. Don't start an older
-ELEMONT binary on it instead. If you are still on `v2.0.0-rc.1`, or your logs show `wrong event epoch hash`, or
+ELEMONT binary on it instead. If you are still on `v2.0.0-rc.1`, or your node has left the network's chain (for a validator, [ask us first](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)), or
 `eth_currentEpoch` is behind the public RPC and not catching up, follow
 [Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md)
 instead.
@@ -188,8 +192,8 @@ Omit `sudo -u <NODE_USER> -- env HOME="<NODE_HOME>"` if this shell already runs
 as the node user with the same `HOME`. Set `<DATADIR>` to the reported
 `DataDir`. When `IPCPath` is `"opera.ipc"`, set `<LOCAL_RPC>` to
 `<DATADIR>/opera.ipc`. If IPC is disabled, use an already configured loopback
-RPC endpoint; if none exists, stop and ask the upgrade coordinator for a local
-verification route. Since `v2.0.50-elemont`, `admin` calls such as
+RPC endpoint; if none exists, leave the node running and ask the upgrade coordinator
+for a local verification route before you go on. Since `v2.0.50-elemont`, `admin` calls such as
 `admin.nodeInfo.ports` only work over IPC. Without IPC, skip them and check that
 other nodes can reach the P2P port.
 
@@ -214,7 +218,9 @@ Prove the existing node is on the canonical chain before changing it:
 <OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
 ```
 
-Expected: identical non-null hashes. Stop here if they differ.
+Expected: identical non-null hashes. If they differ, do not go on with the upgrade. Leave a
+validator running and ask us, as [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+says.
 
 {% hint style="info" %}
 `18545` and `18546` are optional HTTP and WebSocket RPC ports. HTTP is enabled
@@ -243,7 +249,7 @@ transaction-index-disabled error proves indexing is off. `null` is not proof by
 itself: check that this is the recorded datadir, the node is above block
 `14551915`, and its history has not been pruned. If the object still does not
 appear, the node is not ready. Enabling indexing now does not recreate old
-receipts; stop here and ask the VinuChain upgrade coordinator for a verified
+receipts; leave the node running, don't go on, and ask the VinuChain upgrade coordinator for a verified
 indexed snapshot and recovery plan.
 
 ### 3. Download and verify the published binary
@@ -391,9 +397,9 @@ deliberately excludes identity files.
   name the recovery owner, and identify where stage-matched snapshot manifests,
   checksums, and restore instructions will be posted. Save the message link and
   do not proceed without it.
-- Validators must coordinate a staggered restart and keep validators with at least 75% of
-  the active stake online. Restart one validator at a time and wait for
-  its immediate canonical-hash checkpoint before moving to the next.
+- Restart one validator at a time. Ask us before every stop, and don't stop the next one
+  until the last one has passed every check in step 6 of
+  [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety).
 - A live filesystem copy is not a valid LevelDB backup. A non-validator RPC
   node may use a storage-level snapshot taken while fully stopped. A validator
   must never restore a pre-swap datadir after it has emitted again; preserve its
@@ -440,7 +446,8 @@ lines, save, and check again. The running node is not restarted.
 TimeoutStopSec=900
 ```
 
-Then stop the node:
+For a validator, follow the rules at the top of this page before you stop it. Then stop the
+node:
 
 ```bash
 (
@@ -503,7 +510,8 @@ done
 Expected: no `PID` line for the node that you stopped. If it is still there, do not
 continue. Lines of other nodes on this host are fine: the install step replaces the file
 in one move, and they keep running the old version until you restart them. Restart them
-later, one at a time. For them, skip the install step, because the file is already new.
+later, one at a time, and skip the install step, because the file is already new. For
+validators, the rules at the top of this page apply to each one.
 
 `SIGINT` and `SIGTERM` allow LevelDB to close cleanly. Do not use `SIGKILL`; if
 shutdown does not complete, stop the procedure and ask the upgrade coordinator.
@@ -593,7 +601,10 @@ Staged Shanghai upgrade from binary rules; will activate at next epoch seal
 Deferring Cancun upgrade from binary rules until Shanghai is active
 ```
 
-If you see these, stop the node before its next epoch seal. Its datadir predates the
+If you see these, stop the node before its next epoch seal. A validator that hasn't
+emitted since the restart can stop without a new check:
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+shows how to tell. If it has emitted, ask us at once. Its datadir predates the
 seals and will diverge. Follow
 [Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md).
 
@@ -619,13 +630,16 @@ local tip:
 <OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
 ```
 
-Expected: identical non-null hashes. If they differ, stop the node immediately.
-Do not move to the next validator or allow this validator to continue emitting
-until the coordinator approves recovery.
+Expected: identical non-null hashes. If they differ, ask us at once.
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+says when you can stop a validator. Do not move to the next validator, or start a stopped one
+again, until the coordinator approves recovery.
 
 {% hint style="danger" %}
-If the node starts near genesis or far below the recorded height, stop it
-immediately. It opened the wrong datadir. Do not delete either `.opera` or
+If the node starts near genesis or far below the recorded height, it opened the wrong
+datadir. Stop it. A validator that hasn't emitted since this start can stop without a new
+check: [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+shows how to tell. If it has emitted, ask us first. Do not delete either `.opera` or
 `.vinuchain`; restore the recorded launch configuration and point it at the
 known current datadir.
 {% endhint %}
@@ -705,7 +719,10 @@ rules are persisted, so `v2.0.0-rc.1` diverges, and a validator restored to old 
 can double-sign. The rest of this section is for a node that diverged or has a
 damaged datadir.
 
-Stop the affected node and contact the VinuChain upgrade coordinator. Recovery
+For a validator, ask us first, as
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+says, and stop it at the time we agree. If the affected node isn't a validator, stop it,
+and then contact the VinuChain upgrade coordinator. Recovery
 must use `v2.0.51-elemont` plus a verified snapshot from a healthy upgraded
 peer at the correct activation stage. Neither `v2.0.0-rc.1` nor a pre-seal
 datadir backup is reusable. Unless the coordinator supplies a stage-matched
@@ -775,16 +792,22 @@ and the node matches a public block hash at the same height.
 
 **Symptom:** `WARN Incoming event rejected ... err="wrong event epoch hash"`.
 
-**Cause:** the node sealed or replayed an upgrade at a different epoch from
-mainnet, commonly because it missed the activation or replayed the original
-genesis under the new binary.
+**Cause:** either another node sent yours an event from a wrong chain, which a healthy node
+logs too, or your node is on a wrong chain itself. That happens when it sealed or replayed
+an upgrade at a different epoch from mainnet, commonly because it missed the activation or
+replayed the original genesis under the new binary.
 
-**Correction:** stop the node. Do not resync from the original genesis and do
+**Correction:** leave a validator running and ask us, as
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+says. The `creator` in the log line is the validator that made the event. If we confirm
+that your node has left the chain, agree the stop with us. Do not resync from the original genesis and do
 not downgrade. Restore a coordinator-approved, stage-matched snapshot on
-`v2.0.51-elemont` using its verified manifest.
+`v2.0.51-elemont` using its verified manifest. For a validator, follow every step of the
+[recovery guide](snapshot-recovery.md): they protect it from signing twice.
 
-**Verify:** local and public hashes match at the same height before a validator
-is allowed to emit again.
+**Verify:** local and public hashes match at the same height, and the network is in a later
+epoch than the last event that the validator signed, before the validator is allowed to emit
+again.
 
 ### The version is new but the height does not advance
 
@@ -796,7 +819,10 @@ preserved, or the node cannot reach peers.
 
 **Correction:** compare the current process arguments, working directory,
 datadir, P2P port, and firewall with the pre-flight record. Restore the exact
-existing values; do not enable HTTP/WS RPC or add unrelated network flags.
+existing values; do not enable HTTP/WS RPC or add unrelated network flags. This needs a
+restart. For a validator, ask us first: see
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node). If it
+still emits, a low peer count alone is no reason to stop it.
 
 **Verify:** the local height advances and `net.peerCount` returns toward its
 pre-upgrade level.
@@ -810,7 +836,9 @@ shows the pre-upgrade rule set. `v2.0.51-elemont` stops at startup instead: see
 **Cause:** the datadir stopped before the ELEMONT seals, or diverged from mainnet.
 All five seals finished by 30 August 2026.
 
-**Correction:** stop the node and follow
+**Correction:** for a validator, read
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first.
+Then stop the node and follow
 [Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md). Do not
 restart it or downgrade.
 
@@ -829,8 +857,8 @@ and did not configure `--log.backtrace` or `--backtrace`.
 
 **Correction:** do nothing. Do not add logging flags, install `pcscd`, or change
 the launch command during the cutover. If the recorded command explicitly uses
-a backtrace flag or the validator intentionally signs through a smartcard, stop
-and ask the coordinator before proceeding.
+a backtrace flag or the validator intentionally signs through a smartcard,
+leave the node as it is and ask the coordinator before you go on.
 
 **Verify:** the immediate restart checkpoint passes: the process stays active,
 height advances, peers return toward their baseline, and the fixed-height block

@@ -15,7 +15,8 @@ chain the network rejects.
 
 You need it if **any** of these are true:
 
-- your logs repeat `wrong event epoch hash`;
+- your node has left the network's chain. Repeated `wrong event epoch hash` lines are a sign, not
+  proof. For a validator, [ask us first](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node);
 - `eth_currentEpoch` on your node is behind the public RPC and not catching up;
 - `eth_getCode` for the SFC on your node is **not** 48,757 bytes;
 - your node ran an older binary through the 2026-08-29 window;
@@ -95,6 +96,13 @@ If the path ends in ` (deleted)`, the file was replaced while the node ran: leav
 ending out. If the node is already stopped, take the path from your launch command. For
 `./opera`, add the directory that the command runs in.
 
+For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first.
+
+If a service, script or container can start opera on its own, also after a reboot, turn that
+off now and keep it off until step 9. Otherwise it can start your validator too early, and it
+can sign twice. With systemd, `sudo systemctl disable <your-service>` does this without
+stopping the node.
+
 Then stop this node only. Do not use `pkill` or `killall`: they stop every opera process on
 the host.
 
@@ -108,6 +116,8 @@ a multi-day resync. Wait for the process to exit on its own; give it up to 15 mi
 ```bash
 ps -p "$PID" -o pid=,args= || echo "stopped"
 ```
+
+Then check with `pgrep -af opera` that no process uses this datadir.
 
 **On a validator, now write down the last epoch it signed in.** Do this only after the
 process has exited, because it can sign until then:
@@ -297,8 +307,8 @@ curl -s -X POST https://rpc.vinuchain.org -H 'Content-Type: application/json' \
 <OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
 ```
 
-If `wrong event epoch hash` still appears, **stop and [ask](#getting-help) before continuing** — do not
-re-enable validation.
+If `wrong event epoch hash` still appears, **don't go on, and [ask](#getting-help) first** — do not
+re-enable validation. The line can also come from another node's bad event, so send it to us.
 
 ## Step 9 — Re-enable validation
 
@@ -306,6 +316,12 @@ Only once step 8 passes **and** the network's current epoch is **later than the 
 wrote down in step 1**. The same epoch is not enough.
 
 Stop the node cleanly, add your `--validator.*` flags or your usual `--config` file back, and start it again.
+If you turned off a service in step 1, turn it on again and start the node through it, not by
+hand. If the service runs as another user, first give the datadir back to that user:
+
+```bash
+sudo chown -R <user>:<group> "<your datadir>"
+```
 
 Expect roughly five minutes of:
 

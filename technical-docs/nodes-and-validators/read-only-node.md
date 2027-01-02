@@ -150,8 +150,15 @@ Bootstrap from the published chaindata snapshot for your network instead.
 #### Check for an existing datadir
 
 Always extract a snapshot into a new folder, never over an existing datadir. If
-`build/datadir` already exists from an earlier start or attempt, do this from `VinuChain/`
-before the download:
+`build/datadir` already exists from an earlier start or attempt, follow the steps below.
+
+**If the datadir belongs to a validator, don't use these steps.** Follow the recovery guide for
+[mainnet](../vinuchain-mainnet/snapshot-recovery.md) or
+[testnet](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash),
+which protect it from signing twice. The check for `chaindata/unfinished` in the box below is
+for validators too.
+
+For any other node, do this from `VinuChain/` before the download:
 
 1. Stop the node and wait until its process has ended. `pgrep -af opera` must not list it.
 2. Move the folder aside:
@@ -175,8 +182,10 @@ before the download:
 
 {% hint style="warning" %}
 **Before you start a node on restored data, or on a folder that already had a first start,
-check for `chaindata/unfinished`.** Stop the node, wait until it has exited, and run this
-with the exact `--datadir` value of your node. Write the full path, without `~`:
+check for `chaindata/unfinished`.** If a validator runs on this datadir, read
+[How to stop a node](troubleshooting.md#how-to-stop-a-node) first. Stop the node, wait until
+it has exited, and run this with the exact `--datadir` value of your node. Write the full
+path, without `~`:
 
 ```bash
 ls -ld -- "<datadir>/chaindata" "<datadir>/chaindata/unfinished"
@@ -199,11 +208,7 @@ report from a real node ([#174](https://github.com/VinuChain/VinuChain/issues/17
 {% endhint %}
 
 Keep the old folder until the new node is in sync. Until then, the disk needs space for
-both folders and the download. If the datadir belongs to a validator, don't use these
-steps: follow the recovery guide for
-[mainnet](../vinuchain-mainnet/snapshot-recovery.md) or
-[testnet](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash),
-which protect it from signing twice.
+both folders and the download.
 
 #### Download and extract
 
@@ -270,12 +275,11 @@ If the node stops before that line, wait until opera has exited and run the
 - **`chaindata` is listed and `unfinished` is missing:** start the node again with the flag.
   It logs `Genesis is already written` if the replay had finished. Otherwise it replays from
   the beginning, so wait for `Applied genesis state`. After either line, leave the flag off.
-- **In every other case:** leave that folder as it is, and create a new, empty datadir. The
-  disk needs room for both folders. If the old folder holds a wallet or the node's identity,
-  copy them over now, as in
-  [Check for an existing datadir](#check-for-an-existing-datadir). A validator must also take
-  its key and its `go-opera/emitter/` files along, as in the
-  [mainnet recovery guide](../vinuchain-mainnet/snapshot-recovery.md). Then start the replay
+- **In every other case:** leave that folder as it is. **For a validator, don't go on here:**
+  follow the [mainnet recovery guide](../vinuchain-mainnet/snapshot-recovery.md) instead. For
+  any other node, create a new, empty datadir. The disk needs room for both folders. If the
+  old folder holds a wallet or the node's identity, copy them over now, as in
+  [Check for an existing datadir](#check-for-an-existing-datadir). Then start the replay
   again with the flag and the new `--datadir`, and use that path from then on.
 
 **Testnet:**
