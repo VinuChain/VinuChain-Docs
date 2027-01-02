@@ -328,4 +328,12 @@ As the node syncs, look for `New block` entries with increasing indexes. The dem
 
 Wait for the node to catch up. In the [Opera console](become-a-validator.md#attach-to-opera-console), compare `vc.blockNumber` with a public RPC on the same network. `vc.syncing` alone is not enough: it returns `false` once the node is within 90 minutes of the latest block.
 
+Then check that it is on the right chain. Choose a height a few blocks below the local one, and run this in the console of your node and in a console attached to the public RPC:
+
+```
+var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot
+```
+
+Both values have to match. If they don't, [ask us](mailto:hello@vinuchain.org) before you turn the node into a validator.
+
 A Read-Only Node can be upgraded into a [Validator](become-a-validator.md).

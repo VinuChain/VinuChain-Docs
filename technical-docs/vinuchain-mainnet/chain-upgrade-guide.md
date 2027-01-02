@@ -224,7 +224,8 @@ node's state is wrong. An error such as `Cannot read property 'hash' of undefine
 that the node doesn't have that block. Then choose a lower height, and check that the local
 height is still advancing. A node that has stopped still matches on its older blocks.
 
-If a value differs, do not go on with the upgrade. Leave a validator running and ask us, as
+If a value differs or the height stands still, do not go on with the upgrade. Leave a
+validator running and ask us, as
 [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) says.
 
 {% hint style="info" %}
@@ -635,7 +636,8 @@ local tip:
 <OPERA> attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://rpc.vinuchain.org
 ```
 
-Expected: the same `hash` and the same `stateRoot`. If either differs, ask us at once.
+Expected: the same `hash` and the same `stateRoot`, and a local height that keeps advancing.
+If a value differs or the height stands still, ask us at once.
 [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
 says when you can stop a validator. Do not move to the next validator, or start a stopped one
 again, until the coordinator approves recovery.
@@ -710,6 +712,10 @@ blocks behind the local tip and replace `<HEIGHT>` in both commands:
 Expected: the same `hash` and the same `stateRoot`. Also confirm that the local height
 continues to advance and that the peer count is at its normal level. This is the observable
 completion state.
+
+If a value differs or the height stands still, don't stop a validator because of that alone:
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) says what
+to do first.
 
 ## Rollback and recovery
 
@@ -793,7 +799,8 @@ upgrade coordinator, restore a stage-matched indexed snapshot whose manifest
 meets the recovery requirements above, using `v2.0.51-elemont`.
 
 **Verify:** the known transaction returns block `14551915`, warm-up completes,
-and the node matches the public block `hash` and `stateRoot` at the same height.
+the height keeps advancing, and the node matches the public block `hash` and `stateRoot` at the
+same height.
 
 ### `wrong event epoch hash`
 

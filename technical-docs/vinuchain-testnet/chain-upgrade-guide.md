@@ -427,7 +427,7 @@ Version: 2.0.51-elemont
 
 ### Verify you're on the correct chain
 
-Confirm your node is on the same chain as the network:
+Confirm your node is on the same chain as the network. Run these commands in `$HOME/vinuchain-upgrade/build`, as the user that runs the node. Otherwise `opera.ipc` can refuse the connection. If a service runs the node as another user, put `sudo -u <user>` in front and use the full path of the binary:
 
 ```bash
 ./opera attach --exec 'vc.blockNumber' <datadir>/opera.ipc   # the local height
@@ -437,9 +437,15 @@ Confirm your node is on the same chain as the network:
 ./opera attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://testnet-rpc.vinuchain.org
 ```
 
-Both the `hash` and the `stateRoot` have to match. The `hash` is the ID of the event that decided the block, so it can match even when your node's state is wrong. An error such as `Cannot read property 'hash' of undefined` means that the node doesn't have that block yet. In Docker, use `docker exec <container> opera` in place of `./opera`, with the path of `opera.ipc` inside the container.
+Both the `hash` and the `stateRoot` have to match. The `hash` is the ID of the event that decided the block, so it can match even when your node's state is wrong. An error such as `Cannot read property 'hash' of undefined` means that the node doesn't have that block yet. Choose a lower height then, or wait.
 
-Then read the local height again after a minute. It must be higher: a node that has stopped still matches on its older blocks.
+In Docker, run `opera` inside the container. In an image built from our Dockerfile, this is the default path of `opera.ipc`. If you use `--datadir`, it is in that folder instead:
+
+```bash
+docker exec opera opera attach --exec 'vc.blockNumber' /home/opera/.vinuchain/opera.ipc
+```
+
+Then read the local height again after three minutes. It must be higher: a node that has stopped still matches on its older blocks. A healthy testnet can go more than two minutes without a new block.
 
 If a value differs or the height stands still, don't stop a validator because of that alone: [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) says what to do first.
 {% endstep %}

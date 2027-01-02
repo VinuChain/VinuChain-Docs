@@ -33,8 +33,9 @@ curl -s -X POST https://rpc.vinuchain.org -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","method":"eth_currentEpoch","params":[],"id":1}'
 ```
 
-If the two match and your node is advancing, you do **not** need this guide — just
-upgrade the binary normally per the
+If the two match, your node is advancing, and check 4 in
+[Step 8](#step-8-confirm-you-are-on-the-canonical-chain) gives the same values on both sides,
+you do **not** need this guide — just upgrade the binary normally per the
 [Mainnet Upgrade Guide](chain-upgrade-guide.md).
 
 ---
@@ -302,7 +303,7 @@ curl -s -X POST https://rpc.vinuchain.org -H 'Content-Type: application/json' \
 #    hex string length 97516  ==  48,757 bytes
 
 # 4. same block hash and same stateRoot as the public RPC at a fixed height
-#    pick a recent <HEIGHT> above 14709230, the snapshot's block
+#    pick a <HEIGHT> above 14709230, the snapshot's block, and a few blocks below your local height
 <OPERA> attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' <YOUR_IPC>
 <OPERA> attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://rpc.vinuchain.org
 
@@ -312,11 +313,11 @@ curl -s -X POST https://rpc.vinuchain.org -H 'Content-Type: application/json' \
 
 In check 4, both values have to match, because the hash alone doesn't show that the state is
 right. An error such as `Cannot read property 'hash' of undefined` means that the node doesn't
-have that block yet.
+have that block yet. Choose a lower height then, or wait.
 
-If `wrong event epoch hash` still appears, or a value in check 4 differs, **don't go on, and
-[ask](#getting-help) first** — do not re-enable validation. The line can also come from
-another node's bad event, so send it to us.
+If `wrong event epoch hash` still appears, a value in check 4 differs, or the height in check 5
+doesn't rise, **don't go on, and [ask](#getting-help) first** — do not re-enable
+validation. The line can also come from another node's bad event, so send it to us.
 
 ## Step 9 — Re-enable validation
 
