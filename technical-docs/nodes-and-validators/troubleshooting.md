@@ -107,7 +107,7 @@ If one host runs more than one opera process, treat each one as an **independent
 Restart them one at a time. **Before each stop, including the first**, check the current epoch's voting weights in the Opera console with the [SFC loaded](become-a-validator.md#initialize-sfc).
 
 {% hint style="warning" %}
-No check can show that a validator stopped a moment ago. Before you stop yours, agree with the other operators that nobody else stopped one in the last three minutes, and that nobody will stop one until yours has passed every check in step 6.
+No check can show that a validator stopped a moment ago. Before you stop yours, agree with the other operators that nobody else stopped one in the last four minutes, and that nobody will stop one until yours has passed every check in step 6.
 {% endhint %}
 
 * Set `var E = sfcc.currentEpoch()` and list the active validator IDs with `sfcc.getEpochValidatorIDs(E)`.
@@ -116,7 +116,7 @@ No check can show that a validator stopped a moment ago. Before you stop yours, 
   * Start each reading with `var T = Date.now(); dag.getHeads("pending")`. It saves the time and lists the IDs of the newest events. `dag.getEvent("<ID>")` shows an event's `creator` (the validator ID), `epoch`, `seq`, `creationTime` (in nanoseconds since 1970) and `parents`.
   * Start from the heads and follow the `parents` back. The first parent is usually the same validator's previous event, so follow the others first. For each validator, note the event with the highest `seq` you find. The first one you meet isn't always the newest.
   * Take a second reading at least two minutes after the first. If any event's `epoch` isn't `E`, start again with a new first reading, because `seq` starts again at 1 in each epoch.
-  * Count a validator only if its `seq` is higher than in the first reading and its event was less than 75 seconds old when the second reading started. `(T - <creationTime> / 1e6) / 1000` gives that age in seconds. If an age is below -5, the computer's clock is wrong: don't use the reading. One recent event is not enough. If you can't confirm a validator, count it as stopped.
+  * Count a validator only if its `seq` is higher than in the first reading and its event was less than 75 seconds old when the second reading started. `(T - <creationTime> / 1e6) / 1000` gives that age in seconds. If an age is below -5, this computer's clock or that validator's clock is wrong: don't use the reading. One recent event is not enough. If you can't confirm a validator, count it as stopped.
 * Add the weights of the validators you confirmed, excluding the one you plan to stop. Continue only if that sum is **at least 75%** of the weight of **all** active validators. The network stops at about two thirds, so don't plan close to that limit. If less than 75% would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). If the epoch changes, repeat the check.
 
 1. `ps -eo pid,cmd | grep '[o]pera'` → note each PID and its full command line.
