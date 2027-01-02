@@ -158,13 +158,17 @@ before the download:
    ```
 
 3. If you keep a wallet or the node's identity in the old folder, copy them back after you
-   extract the snapshot and before the first start:
+   extract the snapshot and before the first start. Run this from `VinuChain/` too. Leave
+   out a line if the old folder doesn't have that file:
 
    ```bash
-   (validator)$ cp -a build/datadir.old.<DATE>/keystore build/datadir/
-   (validator)$ mkdir -p build/datadir/go-opera
-   (validator)$ cp -a build/datadir.old.<DATE>/go-opera/nodekey build/datadir/go-opera/
+   (validator)$ mkdir -p build/datadir/go-opera \
+       && cp -a build/datadir.old.<DATE>/keystore build/datadir/ \
+       && cp -a build/datadir.old.<DATE>/go-opera/nodekey build/datadir/go-opera/ \
+       && echo 'COPY FINISHED'
    ```
+
+   Don't start the node unless this prints `COPY FINISHED`.
 
 Keep the old folder until the new node is in sync. Until then, the disk needs space for
 both folders and the download. If the datadir belongs to a validator, don't use these
@@ -189,7 +193,7 @@ SHA256: `969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31` (tip 
 # download, verify, extract  (needs zstd)
 (validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst \
     && echo "969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31  mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst" | sha256sum -c - \
-    && cd build && tar -I zstd -xf ../mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
+    && tar -I zstd -C build -xf mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
 ```
 
 {% hint style="warning" %}

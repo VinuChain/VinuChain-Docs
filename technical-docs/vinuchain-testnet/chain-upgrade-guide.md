@@ -91,8 +91,8 @@ git checkout v2.0.51-elemont
 git rev-parse HEAD
 # Expected: 3c2a530057298a43b17d473fe438b138ee52e50d
 # Keep the previous binary for a rollback.
-if [ -e build/opera ]; then cp -a build/opera "build/opera.old.$(date -u +%Y%m%dT%H%M%SZ)"; fi
-make opera
+{ [ ! -e build/opera ] || cp -a build/opera "build/opera.old.$(date -u +%Y%m%dT%H%M%SZ)"; } \
+  && make opera
 # Binary is at $HOME/vinuchain-upgrade/build/opera
 ```
 
@@ -324,9 +324,9 @@ Find the binary that the service runs, then install the new one at that path:
 ```bash
 systemctl show opera -p ExecStart
 # Keep the previous binary for a rollback. If the service runs the file in
-# vinuchain-upgrade/build, skip the next two commands: the new one is already there.
-sudo cp -a <EXECSTART_PATH> "<EXECSTART_PATH>.old.$(date -u +%Y%m%dT%H%M%SZ)"
-sudo install -m 0755 $HOME/vinuchain-upgrade/build/opera <EXECSTART_PATH>
+# vinuchain-upgrade/build, skip the next command: the new one is already there.
+sudo cp -a <EXECSTART_PATH> "<EXECSTART_PATH>.old.$(date -u +%Y%m%dT%H%M%SZ)" \
+  && sudo install -m 0755 $HOME/vinuchain-upgrade/build/opera <EXECSTART_PATH>
 <EXECSTART_PATH> version
 # Expected: Version: 2.0.51-elemont
 ```
