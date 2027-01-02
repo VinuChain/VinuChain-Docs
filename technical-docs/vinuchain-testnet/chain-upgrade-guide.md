@@ -300,7 +300,7 @@ If you do not know your public IPv4, `curl -s ifconfig.me` from the node host is
 {% endhint %}
 
 {% hint style="info" %}
-**Slow peer discovery on small networks?** On a small or freshly restarted testnet, discv5 discovery via `--bootnodes` can take several minutes to populate the peer table — and may fail entirely if the bootnode itself is restarting at the same time. The most reliable fix is to drop a `static-nodes.json` file inside `<datadir>/go-opera/` that lists every peer enode you want a persistent connection to. Opera reads it on every startup and dials those peers immediately, bypassing discovery.
+**Slow peer discovery on small networks?** On a small or freshly restarted testnet, discv5 discovery via `--bootnodes` can take several minutes to populate the peer table — and may fail entirely if the bootnode itself is restarting at the same time. The most reliable fix is to drop a `static-nodes.json` file inside `<datadir>/go-opera/` that lists every peer enode you want a persistent connection to. Opera reads it on every startup and dials those peers immediately, bypassing discovery. For a running validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) before you restart it.
 
 ```bash
 mkdir -p $HOME/.vinuchain/go-opera

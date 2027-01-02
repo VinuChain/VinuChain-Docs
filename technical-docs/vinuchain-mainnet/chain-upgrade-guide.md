@@ -721,8 +721,8 @@ damaged datadir.
 
 For a validator, ask us first, as
 [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
-says, and stop it at the time we agree. Stop any other affected node, and then contact the
-VinuChain upgrade coordinator. Recovery
+says, and stop it at the time we agree. If the affected node isn't a validator, stop it,
+and then contact the VinuChain upgrade coordinator. Recovery
 must use `v2.0.51-elemont` plus a verified snapshot from a healthy upgraded
 peer at the correct activation stage. Neither `v2.0.0-rc.1` nor a pre-seal
 datadir backup is reusable. Unless the coordinator supplies a stage-matched
@@ -817,7 +817,10 @@ preserved, or the node cannot reach peers.
 
 **Correction:** compare the current process arguments, working directory,
 datadir, P2P port, and firewall with the pre-flight record. Restore the exact
-existing values; do not enable HTTP/WS RPC or add unrelated network flags.
+existing values; do not enable HTTP/WS RPC or add unrelated network flags. This needs a
+restart. For a validator, ask us first: see
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node). If it
+still emits, a low peer count alone is no reason to stop it.
 
 **Verify:** the local height advances and `net.peerCount` returns toward its
 pre-upgrade level.
@@ -852,8 +855,8 @@ and did not configure `--log.backtrace` or `--backtrace`.
 
 **Correction:** do nothing. Do not add logging flags, install `pcscd`, or change
 the launch command during the cutover. If the recorded command explicitly uses
-a backtrace flag or the validator intentionally signs through a smartcard, stop
-and ask the coordinator before proceeding.
+a backtrace flag or the validator intentionally signs through a smartcard,
+leave the node as it is and ask the coordinator before you go on.
 
 **Verify:** the immediate restart checkpoint passes: the process stays active,
 height advances, peers return toward their baseline, and the fixed-height block

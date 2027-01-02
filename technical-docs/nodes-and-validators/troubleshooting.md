@@ -95,6 +95,7 @@ Note that
 * Neither mode removes state written before the node last started. Use [manual pruning](#id-2.1-manual-pruning) for that.
 * Validator node can use `--gcmode light` but should not use `--gcmode full`.
 * `--gcmode full` prunes many more EVM nodes than `--gcmode light`, but is slower and needs more RAM. It often needs `--cache 15000` or more.
+* A change of mode needs a restart: for a validator, read [How to stop a node](#how-to-stop-a-node) first.
 
 ## 3. Validator node <a href="#id-3.-validator-node" id="id-3.-validator-node"></a>
 
@@ -102,7 +103,7 @@ Note that
 
 If one host runs more than one opera process, treat each one as an **independent node**.
 
-**Never use `pkill opera` on such a host**, or a service that does the same, and don't reboot or shut down the host while more than one validator runs on it. All of these stop every validator at once. If together they hold a third or more of the active stake, the network stops producing blocks.
+**Never use `pkill opera` on such a host**, or a service that does the same, and don't reboot or shut down the host while more than one validator runs on it. All of these stop every validator at once. If together they hold a third or more of the active stake, the network stops producing blocks. With one validator on the host, a reboot or shutdown is still a stop: do what this section asks first.
 
 Restart them one at a time.
 
@@ -251,6 +252,8 @@ The default value of 1024 may not be enough in some cases. You can adjust the va
 * `ulimit -n 500000`
 * change it in `/etc/security/limits.conf` configuration file, limit type nofile.
 
+A change needs a restart: for a validator, read [How to stop a node](#how-to-stop-a-node) first.
+
 ## 6. Delegated stake stuck on a non-rewarding validator
 
 If your delegation to a particular validator returns "zero rewards" on `claimRewards` and `restakeRewards`, AND `undelegate` reverts with `"not enough unlocked stake"` even though you can see your stake on-chain, the validator you delegated to may have been admitted with a malformed pubkey before the canonical-pubkey enforcement landed in `v2.0.14-elemont`. A validator with a non-`0xc0`-prefixed pubkey produces no consensus-verifiable events, earns zero uptime, and never accumulates rewards-per-token, so any stake delegated to it is permanently stuck until you unwind it manually.
@@ -336,7 +339,7 @@ This is different from [§6](#id-6.-delegated-stake-stuck-on-a-non-rewarding-val
 ### What to do — and what NOT to do
 
 * **Do NOT** call `delegate`, `undelegate` or `stashRewards` to move the cursor yourself. Retry as below, and report it if it still fails.
-* Check that your node or RPC is past block 1,508,211 and runs v2.0.47-elemont or newer. An older node diverges with `wrong event epoch hash` and shows stale state: upgrade it and restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). Then retry Claim or Restake.
+* Check that your node or RPC is past block 1,508,211 and runs v2.0.47-elemont or newer. An older node diverges with `wrong event epoch hash` and shows stale state: upgrade it and restore the [current snapshot](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot). For a validator, read [How to stop a node](#how-to-stop-a-node) first. Then retry Claim or Restake.
 * If it still fails on a current node, report it on the [official Discord](https://discord.gg/vinu). The team can correct a delegation that the migration missed.
 
 ## 8. Reviving a dead or long-offline validator <a href="#id-8.-reviving-a-dead-or-long-offline-validator-testnet" id="id-8.-reviving-a-dead-or-long-offline-validator-testnet"></a>

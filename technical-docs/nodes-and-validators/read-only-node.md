@@ -153,7 +153,9 @@ Always extract a snapshot into a new folder, never over an existing datadir. If
 `build/datadir` already exists from an earlier start or attempt, do this from `VinuChain/`
 before the download:
 
-1. Stop the node and wait until its process has ended. `pgrep -af opera` must not list it.
+1. If a validator runs on this datadir, read
+   [How to stop a node](troubleshooting.md#how-to-stop-a-node) first. Stop the node and wait
+   until its process has ended. `pgrep -af opera` must not list it.
 2. Move the folder aside:
 
    ```bash
@@ -175,8 +177,10 @@ before the download:
 
 {% hint style="warning" %}
 **Before you start a node on restored data, or on a folder that already had a first start,
-check for `chaindata/unfinished`.** Stop the node, wait until it has exited, and run this
-with the exact `--datadir` value of your node. Write the full path, without `~`:
+check for `chaindata/unfinished`.** If a validator runs on this datadir, read
+[How to stop a node](troubleshooting.md#how-to-stop-a-node) first. Stop the node, wait until
+it has exited, and run this with the exact `--datadir` value of your node. Write the full
+path, without `~`:
 
 ```bash
 ls -ld -- "<datadir>/chaindata" "<datadir>/chaindata/unfinished"
