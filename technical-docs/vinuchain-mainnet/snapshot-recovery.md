@@ -317,7 +317,11 @@ wrote down in step 1**. The same epoch is not enough.
 
 Stop the node cleanly, add your `--validator.*` flags or your usual `--config` file back, and start it again.
 If you turned off a service in step 1, turn it on again and start the node through it, not by
-hand.
+hand. If the service runs as another user, first give the datadir back to that user:
+
+```bash
+sudo chown -R <user>:<group> "<your datadir>"
+```
 
 Expect roughly five minutes of:
 
