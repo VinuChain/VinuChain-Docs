@@ -59,7 +59,7 @@ The most-referenced entries:
 
 ## VNS — VinuChain Name Service (chain 206 testnet only)
 
-Active stack as of the 2026-05-18 oracle redeploy. Legacy / revoked addresses listed for provenance only.
+Active stack as of the FILL-DATE oracle redeploy. Legacy / revoked addresses listed for provenance only.
 
 ### Active contracts
 
@@ -74,10 +74,10 @@ Active stack as of the 2026-05-18 oracle redeploy. Legacy / revoked addresses li
 | **Owned Resolver** | `0xF45Ee4Be3C1f93B6daD46d3d4A5264151C084794` | `0x9214C638e240eda8D47AAc4A01C57b08C10fcdCd` (VNS namespace admin) | TLD-level resolver. |
 | **Static Metadata Service** | `0xAE8B12256B7AFEdc250914501867cbaC0a5A9eeB` | — | NFT metadata bridge for wrapped names. |
 | **Name Wrapper** | `0x7e82c20DB1E128F73D0370Ea05CA98d0CCDB5E26` | controller set incl. ETHRegistrarController | ERC-1155 wrap layer for `.vinu` names. |
-| **VinuUsdOracle (VC/USD price feed)** | `0xde7931dCA452Be9647e4AF13C92edCFac1f26d52` | `0xD77b037c1F6F8Eb0D21629C97F6E330a7816557e` (oracle updater) | 8-decimal VC/USD answer with `maxAge`/`minAnswer`/`maxAnswer`/`maxChangeBps` guards. Refreshed by the `vns-oracle-update.yml` GitHub Actions workflow, scheduled every hour. **Reverts with `StaleAnswer(uint256,uint256)` if not refreshed within `maxAge` (86400 s).** |
-| **Exponential Premium Price Oracle** | `0xf165a2a7858C6E215e56B27a3Bf4565Bcf16e226` | `0xD77b037c1F6F8Eb0D21629C97F6E330a7816557e` (oracle updater) | Owner-governed USD-rent curve (1/2/3/4/5+ char names) + 21-day exponential premium. Reads `VinuUsdOracle.latestAnswer()` at quote time. |
-| **VNS Registrar Controller (ETHRegistrarController)** | `0x67f98dD44B88bE9fAB06e3b94C77EB2444E81695` | `0x9214C638e240eda8D47AAc4A01C57b08C10fcdCd` (VNS namespace admin) | Commit/reveal registrar: `commit`, `register`, `renew`, `rentPrice`, `available`. Min commitment age 60 s, max 24 h. Owner-gated `pause()`/`unpause()` halts `commit`/`register`/`renew` in emergencies. |
-| **Static Bulk Renewal** | `0xAF71860B1f2a7702b25A1d9E6C1E2cE4008aFf5C` | — | Batch `renew` helper for resolvers/wallets. |
+| **VinuUsdOracle (VC/USD price feed)** | `0x9cBc3aFC0a2429b55355bb0902D8b51348f715B5` | `0xD77b037c1F6F8Eb0D21629C97F6E330a7816557e` (oracle updater) | 8-decimal VC/USD answer with `maxAge`/`minAnswer`/`maxAnswer`/`maxChangeBps` guards. Refreshed by the `vns-oracle-update.yml` GitHub Actions workflow, scheduled every hour. **Reverts with `StaleAnswer(uint256,uint256)` if not refreshed within `maxAge` (43200 s).** |
+| **Exponential Premium Price Oracle** | `0x5fbF391bA9Cb5E856137a1A287CCFF4828FfB921` | `0x9214C638e240eda8D47AAc4A01C57b08C10fcdCd` (VNS namespace admin) | Owner-governed USD-rent curve (1/2/3/4/5+ char names) + 21-day exponential premium. Reads `VinuUsdOracle.latestAnswer()` at quote time. |
+| **VNS Registrar Controller (ETHRegistrarController)** | `0x3Ab5bfC6486395Ee144b8014da6590DF5b760aC6` | `0x9214C638e240eda8D47AAc4A01C57b08C10fcdCd` (VNS namespace admin) | Commit/reveal registrar: `commit`, `register`, `renew`, `rentPrice`, `available`. Min commitment age 60 s, max 24 h. Owner-gated `pause()`/`unpause()` halts `commit`/`register`/`renew` in emergencies. |
+| **Static Bulk Renewal** | `0xD67cB7047542E0EC3ea8c33463E13894e7e82670` | — | Batch `renew` helper for resolvers/wallets. |
 | **Public Resolver** | `0x4A48039E378d7a29A27BC737d9D6E303D46A6620` | n/a (per-record owner controls) | Forward records (`addr`, `text`, `contenthash`, etc). Recommended resolver for all new `.vinu` registrations. |
 | **Gateway Provider** | `0xbd3D532604cDC469aF0C69e7D8fbC11420eB7BaC` | — | CCIP-Read gateway list provider. |
 | **Universal Resolver** | `0x79165046bac745Aad2649b2278EEb1389AA577AA` | — | Multi-step resolution entry point (used by explorer / wallets). |
@@ -97,6 +97,10 @@ These addresses had their controller permissions on Base Registrar, Name Wrapper
 | Previous VNS Registrar Controller | `0xe793903D6C81ED9E907f3B8EaD820deBEDf63C21` |
 | Previous VNS Bulk Renewal | `0x810e4C552Db16c83009a03F135A646BeBeEcc20b` |
 | Retired VNS Registrar Controller (replaced by pausable controller, 2026-05-21) | `0x313b4C7CDe49a74983205c938f904b4a488bDb14` |
+| Retired VinuUsdOracle (replaced FILL-DATE) | `0xde7931dCA452Be9647e4AF13C92edCFac1f26d52` |
+| Retired Exponential Premium Price Oracle (replaced FILL-DATE) | `0xf165a2a7858C6E215e56B27a3Bf4565Bcf16e226` |
+| Retired VNS Registrar Controller (replaced FILL-DATE; pending commits there must be re-committed on the new address) | `0x67f98dD44B88bE9fAB06e3b94C77EB2444E81695` |
+| Retired VNS Bulk Renewal (replaced FILL-DATE) | `0xAF71860B1f2a7702b25A1d9E6C1E2cE4008aFf5C` |
 
 ### Namespace constants
 
@@ -138,14 +142,14 @@ Machine-readable address registries and ABIs live in the public
 # 1) Oracle is fresh (no StaleAnswer revert)
 curl -sS https://testnet-rpc.vinuchain.org -X POST -H 'Content-Type: application/json' \
   --data '{"jsonrpc":"2.0","method":"eth_call",
-           "params":[{"to":"0xde7931dCA452Be9647e4AF13C92edCFac1f26d52",
+           "params":[{"to":"0x9cBc3aFC0a2429b55355bb0902D8b51348f715B5",
                       "data":"0x50d25bcd"},"latest"],"id":1}'
 # expected: result is non-revert; decoded uint = $price * 1e8
 
 # 2) rentPrice("name", 31536000) on the controller
 curl -sS https://testnet-rpc.vinuchain.org -X POST -H 'Content-Type: application/json' \
   --data '{"jsonrpc":"2.0","method":"eth_call","params":[
-            {"to":"0x67f98dD44B88bE9fAB06e3b94C77EB2444E81695",
+            {"to":"0x3Ab5bfC6486395Ee144b8014da6590DF5b760aC6",
              "data":"0x83e7f6ff00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000001e1338000000000000000000000000000000000000000000000000000000000000000046e616d6500000000000000000000000000000000000000000000000000000000"},
             "latest"],"id":1}'
 # expected: result returns 64-byte tuple (base, premium)
