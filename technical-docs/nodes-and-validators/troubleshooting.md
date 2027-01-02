@@ -175,7 +175,7 @@ Never let the old node run again: it would double-sign, and your validator would
 
 **Before you stop a validator**, even the only one on its host, do what [§3.0](#id-3.0-multi-opera-safety) asks before every stop. In these cases:
 
-* **You think that your node has left the network's chain**, for example because it logs `wrong event epoch hash`, stops advancing, or shows another block than a second node. Don't stop it on your own: a healthy node can show all of these when another node is wrong, so many operators could stop at once. [Ask us](mailto:hello@vinuchain.org) at once and say that it is urgent. Send the log line, and the `number`, `hash` and `stateRoot` of the same recent block from your node and from two other nodes.
+* **You think that your node has left the network's chain**, for example because it logs `wrong event epoch hash`, stops advancing, or shows another block than a second node. Don't stop it on your own: a healthy node can show the same signs when other nodes have the problem, so many operators could stop at once. [Ask us](mailto:hello@vinuchain.org) at once and say that it is urgent. Send the log line, and the `number`, `hash` and `stateRoot` of the same recent block from your node and from two other nodes.
 * **It will stay down**, for example for pruning, a migration or a permanent shutdown. Do everything §3.0 asks, and also tell the other operators for how long. Everyone counts it as stopped until it has passed every check in step 6 of §3.0.
 * **You have just restarted it, and its log shows no `New event emitted` line since the start.** You can stop it again without a new check, because the network isn't counting on it yet. Tell the other operators that it stays down.
 
