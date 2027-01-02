@@ -613,7 +613,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
      && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
    ```
 
-   It stops if the folder isn't empty. Don't start the node unless it prints `BLOCK PASSED`. To try again after a failed download or extraction, run this, and then the block above again. Go on only if it prints `READY`:
+   It stops if the folder isn't empty. Don't start the node unless it prints `BLOCK PASSED`. If you need step 3 and it didn't print `old datadir:`, go back to it first. To try again after a failed download or extraction, run this, and then the block above again. Go on only if it prints `READY`:
 
    ```bash
    DD="<datadir>"
@@ -621,7 +621,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    mv "$DD" "$DD.failed.$(date -u +%Y%m%dT%H%M%SZ)" && mkdir "$DD" && echo 'READY'
    ```
 
-   Before you run step 4 again, check the free space with `df -h`: it needs about 4 GB each time. To make room, you can delete the `.failed` folders. They hold only the download and copies. Never delete the `.old` folder from step 3 or your backup from step 2.
+   Before you run step 4 again, check the free space with `df -h`: it needs about 4 GB each time. To make room, you can delete a `.failed` folder, but only on a new machine, or if step 3 printed `old datadir:` and that `.old` folder still exists. Otherwise the `.failed` folder can be your original datadir. Never delete the `.old` folder from step 3 or your backup from step 2.
 
    Keep the path of the old datadir from step 3: step 5 needs that one.
 
@@ -667,7 +667,7 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
    )
    ```
 
-   Don't start the node unless this prints `COPY FINISHED`. If it prints `STOPPED` or `FAILED`, nothing in the old folder has changed. If a validator's file is missing, look for it in your backup from step 2, copy it to the same place in the old datadir, and run the block again. If it stops because a file already exists, an earlier run copied some or all of the files. If you saw that run print `COPY FINISHED`, the copy is complete: go on with step 6. Otherwise make a new empty folder as described in step 4, and run steps 4 and 5 again. If you aren't sure, ask us before you go on. Without the emitter files, a validator can doublesign.
+   Don't start the node unless this prints `COPY FINISHED`. If it prints `STOPPED` or `FAILED`, nothing in the old folder has changed. If a validator's file is missing, look for it in your backup from step 2, copy it to the same place in the old datadir, and run the block again. If it stops because a file already exists, an earlier run copied some or all of the files. If you saw that run print `COPY FINISHED`, the copy is complete: go on with the owner and permissions below, and then step 6. Otherwise make a new empty folder as described in step 4, and run steps 4 and 5 again. If you aren't sure, ask us before you go on. Without the emitter files, a validator can doublesign.
 
    If a service runs opera as another user, give the new datadir the same owner and permissions as the old one:
 
