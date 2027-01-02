@@ -15,7 +15,8 @@ chain the network rejects.
 
 You need it if **any** of these are true:
 
-- your logs repeat `wrong event epoch hash`;
+- your node [has left the network's chain](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node).
+  Check this if your logs repeat `wrong event epoch hash`. That line alone doesn't prove it;
 - `eth_currentEpoch` on your node is behind the public RPC and not catching up;
 - `eth_getCode` for the SFC on your node is **not** 48,757 bytes;
 - your node ran an older binary through the 2026-08-29 window;
@@ -299,8 +300,8 @@ curl -s -X POST https://rpc.vinuchain.org -H 'Content-Type: application/json' \
 <OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
 ```
 
-If `wrong event epoch hash` still appears, **stop and [ask](#getting-help) before continuing** — do not
-re-enable validation.
+If `wrong event epoch hash` still appears, **don't go on, and [ask](#getting-help) first** — do not
+re-enable validation. The line can also come from another node's bad event, so send it to us.
 
 ## Step 9 — Re-enable validation
 

@@ -38,8 +38,10 @@ Swap the binary in place and let it sync forward. You only need these steps:
 and agreed a time with you.
 [Multi-opera safety](../nodes-and-validators/troubleshooting.md#id-3.0-multi-opera-safety)
 explains why, and lists what to check just before each stop (step 3) and after each start
-(step 6). Use the commands on this page to stop and start the node. If a step tells you to
-stop because your node has left the network's chain, stop it at once and then tell us.
+(step 6). Use the commands on this page to stop and start the node. If you think
+that your node has left the network's chain, do the check in
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+before you stop it.
 After the start, the log shows
 `Emitting is paused` for about 5 minutes. Do not restart the node in this time. Then
 check for new `New event emitted` lines with your validator ID.
@@ -53,7 +55,7 @@ This page will **not** repair a node whose datadir predates the seals — whethe
 The network has already sealed the ELEMONT flags at fixed blocks. An older ELEMONT binary
 activates them at the node's own next epoch seal instead, so the node diverges.
 `v2.0.51-elemont` checks this at startup and refuses such a datadir. Don't start an older
-ELEMONT binary on it instead. If you are still on `v2.0.0-rc.1`, or your logs show `wrong event epoch hash`, or
+ELEMONT binary on it instead. If you are still on `v2.0.0-rc.1`, or your node [has left the network's chain](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node), or
 `eth_currentEpoch` is behind the public RPC and not catching up, follow
 [Recovering a Node That Missed the ELEMONT Upgrade](snapshot-recovery.md)
 instead.
@@ -216,7 +218,9 @@ Prove the existing node is on the canonical chain before changing it:
 <OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
 ```
 
-Expected: identical non-null hashes. Stop here if they differ.
+Expected: identical non-null hashes. If they differ, do not go on with the upgrade. Leave a
+validator running until you have done the check in
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node).
 
 {% hint style="info" %}
 `18545` and `18546` are optional HTTP and WebSocket RPC ports. HTTP is enabled
@@ -622,9 +626,10 @@ local tip:
 <OPERA> attach --exec 'vc.getBlock(<HEIGHT>).hash' https://rpc.vinuchain.org
 ```
 
-Expected: identical non-null hashes. If they differ, stop the node immediately.
-Do not move to the next validator or allow this validator to continue emitting
-until the coordinator approves recovery.
+Expected: identical non-null hashes. If they differ, compare with a second independent node
+at once. [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+says when to stop a validator. Do not move to the next validator, or start a stopped one
+again, until the coordinator approves recovery.
 
 {% hint style="danger" %}
 If the node starts near genesis or far below the recorded height, stop it
@@ -778,11 +783,16 @@ and the node matches a public block hash at the same height.
 
 **Symptom:** `WARN Incoming event rejected ... err="wrong event epoch hash"`.
 
-**Cause:** the node sealed or replayed an upgrade at a different epoch from
-mainnet, commonly because it missed the activation or replayed the original
-genesis under the new binary.
+**Cause:** either another node sent yours an event from a wrong chain, which a healthy node
+logs too, or your node is on a wrong chain itself. That happens when it sealed or replayed
+an upgrade at a different epoch from mainnet, commonly because it missed the activation or
+replayed the original genesis under the new binary.
 
-**Correction:** stop the node. Do not resync from the original genesis and do
+**Correction:** first compare block hashes with two independent nodes, as
+[How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node)
+shows. If your node is on the right chain, leave it running and send us the log line: its
+`creator` is the validator that made the event. If your node has left the chain, stop it.
+Do not resync from the original genesis and do
 not downgrade. Restore a coordinator-approved, stage-matched snapshot on
 `v2.0.51-elemont` using its verified manifest.
 

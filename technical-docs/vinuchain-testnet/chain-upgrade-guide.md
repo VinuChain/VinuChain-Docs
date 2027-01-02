@@ -565,9 +565,9 @@ For reference, the live testnet activated `SfcV2Patch7` at epoch 6017 (block 1,5
 
 ### `WARN Incoming event rejected ... err="wrong event epoch hash"` <a href="#warn-incoming-event-rejected-err-wrong-event-epoch-hash" id="warn-incoming-event-rejected-err-wrong-event-epoch-hash"></a>
 
-Your locally-computed epoch state hash does not match the network's. The check rejects any event whose `PrevEpochHash` differs from the local store's `EpochState.Hash()`. There is no protocol-level recovery; chaindata must be replaced with a snapshot.
+Your node rejected an event because its `PrevEpochHash` differs from your node's own epoch state hash. Either the sender of that event is on a wrong chain, or your node is. A healthy node logs this line too.
 
-If your node logs this for recent events (for example `event=<epoch>:<lamport>:<id> creator=<id> err="wrong event epoch hash"`), it is on stale or divergent chaindata. Restore the current post-Patch10 snapshot below.
+**Don't stop a validator or replace its data because of this line alone.** First compare block hashes with two independent nodes, as [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) shows. If your node is on the right chain, leave it running and send us the line: its `creator` is the validator that made the event. If your node has left the chain, its chain data must be replaced, because the protocol can't repair it. Restore the current post-Patch10 snapshot below.
 
 {% hint style="danger" %}
 **Do not resync from a published genesis on testnet.** The 2024-06-21 and 2026-04-19 files pre-date multiple live activations; the regenerated 2026-07-11 genesis includes history through Patch9 but still pre-dates Patch10. Replaying any of them under v2.0.47 or newer can stage upgrades at a different seal from the live chain and diverge immediately. Fresh and recovering nodes must use the latest published post-Patch10 snapshot below.
