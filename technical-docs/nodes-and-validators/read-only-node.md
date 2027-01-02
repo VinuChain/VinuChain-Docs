@@ -166,6 +166,14 @@ before the download:
    (validator)$ cp -a build/datadir.old.<DATE>/go-opera/nodekey build/datadir/go-opera/
    ```
 
+{% hint style="warning" %}
+**Check for the file `chaindata/unfinished`.** A first start from genesis that was
+interrupted leaves it behind. If it sits next to chain data that you want to keep, such as
+a restored snapshot, don't start the node on that folder and don't delete the file: the
+next start can remove all of `chaindata`. Keep the whole folder as it is and ask us first:
+[hello@vinuchain.org](mailto:hello@vinuchain.org).
+{% endhint %}
+
 Keep the old folder until the new node is in sync. Until then, the disk needs space for
 both folders and the download. If the datadir belongs to a validator, don't use these
 steps: follow the recovery guide for

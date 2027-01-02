@@ -577,16 +577,15 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 
 1. Stop this node cleanly (`kill -TERM <PID>` or `systemctl stop opera`). Do not use `pkill`: it stops every opera process on the host.
 2. **Back up your validator identity.** Copy `<datadir>/keystore/` and `<datadir>/go-opera/nodekey` somewhere safe before deleting anything. These are your validator key material — losing them means losing validator identity on-chain. On a validator, also copy `<datadir>/go-opera/emitter/`, after opera has stopped. It records the last event that your validator signed. Without it, a restored validator can sign a second event with the same sequence number in the same epoch. That is a doublesign, and it permanently deactivates the validator. Even with these files, don't start in validator mode until the network is in a later epoch than the last event that your validator signed ([how to find it](../nodes-and-validators/troubleshooting.md#migration-to-a-new-server), step 3).
-3. Delete the stale chaindata in place (keeping keystore, nodekey and the emitter files):
+3. Move the old datadir aside and create a new, empty one. Use the full path of the datadir. Keep the old folder until the node is in sync. If you already put chain data into an existing folder, first check it for [`chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir).
 
    ```bash
-   cd <datadir>
-   rm -rf chaindata history
-   # clear the rest of go-opera/, but never the emitter files of a validator:
-   find go-opera -mindepth 1 -maxdepth 1 -not -name nodekey -not -name emitter -not -name 'static-nodes.json' -not -name 'trusted-nodes.json' -exec rm -rf {} +
+   DD=<datadir>
+   OLD="$DD.old.$(date -u +%Y%m%dT%H%M%SZ)"
+   mv "$DD" "$OLD" && mkdir -p "$DD" && echo "old datadir: $OLD"
    ```
 
-4. Download the latest post-seal testnet snapshot and extract it in-place over the datadir (the tar is written with relative paths, so extract at the datadir root; published tarballs exclude `nodekey`, `keystore/`, `opera.ipc`, `static-nodes.json`, `trusted-nodes.json` so your identity files are preserved; `--exclude` makes sure that no emitter file from an archive replaces yours). Always use the latest snapshot — older objects may be removed and must not be reused after a newer fork seal.
+4. Download the latest post-seal testnet snapshot and extract it into the new datadir (the tar is written with relative paths, so extract at the datadir root; published tarballs leave out `nodekey`, `keystore/`, `opera.ipc`, `static-nodes.json` and `trusted-nodes.json`; `--exclude` leaves out any emitter file, so that only yours is used). Always use the latest snapshot — older objects may be removed and must not be reused after a newer fork seal.
 
    ```bash
    cd <datadir>
@@ -616,10 +615,21 @@ If your node logs this for recent events (for example `event=<epoch>:<lamport>:<
 
    The tarball is flat (top-level is `chaindata/`, `go-opera/`, and `SNAPSHOT_INFO.txt` — no `datadir/` prefix to nest). It also leaves out archived `chaindata.bak.*/` and shell `history` files.
 
-5. Ensure `--nat extip:<your_public_ip>` is set and `<datadir>/go-opera/static-nodes.json` contains the canonical bootnode list from the [Start your node](#start-your-node) section.
-6. Restart opera. The node resumes from the snapshot's tip and syncs forward. Expect `New DAG summary age=<few seconds>` within 1-2 minutes of restart.
+5. Put your own files back from the old datadir. Use the path that step 3 printed:
 
-**Restoring your own RPC node from your own validator.** If no fresh public snapshot exists after a new seal, copy the chain data of a validator you run instead of replaying an old tarball. Stop the validator cleanly, archive only its active `<validator-datadir>/chaindata` directory, restart it, verify the archive checksum on the RPC node, then replace only the RPC node's `chaindata` while preserving `go-opera/nodekey` and static/trusted nodes.
+   ```bash
+   DD=<datadir>
+   OLD=<old datadir>
+   mkdir -p "$DD/go-opera"
+   for f in keystore go-opera/nodekey go-opera/emitter go-opera/static-nodes.json go-opera/trusted-nodes.json; do
+     if [ -e "$OLD/$f" ]; then cp -a "$OLD/$f" "$DD/$f" || echo "FAILED: $f"; fi
+   done
+   ```
+
+6. Ensure `--nat extip:<your_public_ip>` is set and `<datadir>/go-opera/static-nodes.json` contains the canonical bootnode list from the [Start your node](#start-your-node) section.
+7. Restart opera. The node resumes from the snapshot's tip and syncs forward. Expect `New DAG summary age=<few seconds>` within 1-2 minutes of restart.
+
+**Restoring your own RPC node from your own validator.** If no fresh public snapshot exists after a new seal, copy the chain data of a validator you run instead of replaying an old tarball. Stop the validator cleanly, archive only its active `<validator-datadir>/chaindata` directory, restart it, verify the archive checksum on the RPC node, then stop the RPC node and move its datadir aside as in step 3. Extract the archive into the new datadir, and copy back `keystore/`, `go-opera/nodekey` and the static and trusted nodes. Never copy a validator key to the RPC node.
 
 ### Stuck at `net.peerCount == 1` with one stale peer
 
