@@ -87,9 +87,12 @@ First, install the required build tools:
 
 ```
 # Install go
-(validator)$ wget https://go.dev/dl/go1.26.12.linux-amd64.tar.gz
-(validator)$ sudo tar -xvf go1.26.12.linux-amd64.tar.gz
-(validator)$ sudo mv go /usr/local
+# If Go is already installed, this moves the old version aside
+(validator)$ wget -O go1.26.12.linux-amd64.tar.gz https://go.dev/dl/go1.26.12.linux-amd64.tar.gz \
+    && echo "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f  go1.26.12.linux-amd64.tar.gz" | sha256sum -c - \
+    && { [ ! -e /usr/local/go ] || sudo mv /usr/local/go "/usr/local/go.old.$(date -u +%Y%m%dT%H%M%SZ)"; } \
+    && sudo tar -C /usr/local -xzf go1.26.12.linux-amd64.tar.gz \
+    && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
 
 Export the required Go paths:
@@ -170,6 +173,31 @@ before the download:
 
    Don't start the node unless this prints `COPY FINISHED`.
 
+{% hint style="warning" %}
+**Before you start a node on restored data, or on a folder that already had a first start,
+check for `chaindata/unfinished`.** Stop the node, wait until it has exited, and run this
+with the exact `--datadir` value of your node. Write the full path, without `~`:
+
+```bash
+ls -ld -- "<datadir>/chaindata" "<datadir>/chaindata/unfinished"
+```
+
+It is safe to go on only if `chaindata` is listed and the answer for `unfinished` is
+`No such file or directory`. If both are missing, the path may be wrong. A new install that
+has no `chaindata` yet doesn't need this check.
+
+A first start from genesis that was interrupted can leave `unfinished` behind. The next
+start can then remove all of `chaindata`, including data that was restored there later. If
+`unfinished` is there, `chaindata` is not found, or the check fails in another way, don't
+start the node and don't delete anything. If the folder holds data that you want to keep, ask
+us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). A genesis replay that was
+interrupted can start over in a new folder, as
+[described below](#alternative-bootstrap-from-the-regenerated-genesis).
+
+We reproduced the data loss in automated tests on Linux with `v2.0.51-elemont`. We know of no
+report from a real node ([#174](https://github.com/VinuChain/VinuChain/issues/174)).
+{% endhint %}
+
 Keep the old folder until the new node is in sync. Until then, the disk needs space for
 both folders and the download. If the datadir belongs to a validator, don't use these
 steps: follow the recovery guide for
@@ -191,10 +219,14 @@ SHA256: `969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31` (tip 
 
 ```bash
 # download, verify, extract  (needs zstd)
-(validator)$ curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst \
+(validator)$ [ ! -e build/datadir ] \
+    && curl -fL -O https://vinu-blockchain-mainnet-genesis.s3.amazonaws.com/chaindata-snapshots/elemont-20260829/seal-5/mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst \
     && echo "969fb6acc86f1cfbc29ceed77224c25046f410c6e78726d5078c04a07afd7b31  mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst" | sha256sum -c - \
-    && tar -I zstd -C build -xf mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst
+    && tar -I zstd -C build -xf mainnet-chaindata-elemont-seal5-20260830T103737Z.tar.zst \
+    && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
+
+It stops if `build/datadir` already exists. Don't start the node unless it prints `BLOCK PASSED`.
 
 {% hint style="warning" %}
 **Do not bootstrap current mainnet from the 2024 genesis file.** It pre-dates every ELEMONT-era upgrade flag. A fresh replay seals those flags at different blocks than the live chain did, so the node computes a different epoch-state hash and rejects current-tip events with `err="wrong event epoch hash"`. From `v2.0.51-elemont`, opera refuses the 2024 files for a new installation. The snapshot above, and the regenerated genesis below, were both produced after all five activation seals (2026-08-29/30); they are the only valid mainnet bootstraps. The older mainnet genesis files remain archival only.
@@ -230,13 +262,25 @@ refer to any trusted preset` instead, check that `opera version` prints `2.0.51-
 newer and check the sha256 again. Don't get around it with `--genesis.allowExperimental`.
 
 Replay takes much longer than extracting the snapshot. Wait for `Applied genesis state`
-in the log. If the node stops before that, start it again with the flag: it replays from
-the beginning, or logs `Genesis is already written` if the replay had already finished.
-After either line, leave the flag off.
+in the log, and then leave the flag off.
+
+If the node stops before that line, wait until opera has exited and run the
+[`chaindata/unfinished` check](#check-for-an-existing-datadir) on its datadir:
+
+- **`chaindata` is listed and `unfinished` is missing:** start the node again with the flag.
+  It logs `Genesis is already written` if the replay had finished. Otherwise it replays from
+  the beginning, so wait for `Applied genesis state`. After either line, leave the flag off.
+- **In every other case:** leave that folder as it is, and create a new, empty datadir. The
+  disk needs room for both folders. If the old folder holds a wallet or the node's identity,
+  copy them over now, as in
+  [Check for an existing datadir](#check-for-an-existing-datadir). A validator must also take
+  its key and its `go-opera/emitter/` files along, as in the
+  [mainnet recovery guide](../vinuchain-mainnet/snapshot-recovery.md). Then start the replay
+  again with the flag and the new `--datadir`, and use that path from then on.
 
 **Testnet:**
 
-Current testnet installs must restore the latest chaindata snapshot instead of replaying from a genesis file. The testnet upgrade guide has its [address and checksum](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) and the [restore steps](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash). First [check for an existing datadir](#check-for-an-existing-datadir). On a new machine, from `VinuChain/` create the datadir with a full path — `mkdir -p "$PWD/build/datadir"` — and follow the restore steps from the download step, passing that full path wherever they write `<datadir>`. The steps `cd` into `<datadir>` and then read `<datadir>/SNAPSHOT_INFO.txt`, so a relative path such as `build/datadir` fails once you are inside it; use the full path. Return to `VinuChain/` before the start command below, which runs `cd build/` with `--datadir ./datadir` — the same `build/datadir`.
+Current testnet installs must restore the latest chaindata snapshot instead of replaying from a genesis file. The testnet upgrade guide has its [address and checksum](../vinuchain-testnet/chain-upgrade-guide.md#recovery-snapshot) and the [restore steps](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash). First [check for an existing datadir](#check-for-an-existing-datadir). On a new machine, from `VinuChain/` create the datadir with a full path — `mkdir -p "$PWD/build/datadir"` — and follow only step 4 of the restore steps (download, extract, check `SNAPSHOT_INFO.txt`), passing that full path wherever it writes `<datadir>`. Then come back here. If you moved an old datadir aside, copy its files back [as described above](#check-for-an-existing-datadir). Step 4 uses `cd` to go into `<datadir>` and then reads `<datadir>/SNAPSHOT_INFO.txt`, so a relative path such as `build/datadir` fails once you are inside it; use the full path. Return to `VinuChain/` before the start command below, which runs `cd build/` with `--datadir ./datadir` — the same `build/datadir`.
 
 {% hint style="warning" %}
 **Do not bootstrap current testnet from genesis files or pre-v2.0.47 snapshots.** Nodes that missed a seal-time upgrade compute a different epoch-state hash and reject current-tip events with `err="wrong event epoch hash"`.
