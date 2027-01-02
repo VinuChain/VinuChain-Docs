@@ -86,6 +86,8 @@ If your node is about to run out of space, extend the machine's storage or prune
 
 The state pruning process may take a couple of hours for every hundreds of GBs of data and the amount of time required will depend on the machine's speed. Thus, you can run with `nohup`.
 
+Stop the node before running `opera snapshot prune-state`. To preserve genesis, include `--prune.genesis=false`. If interrupted, rerun the command with the same options before starting the node. The node can start without that, but `opera db heal` could then select an incomplete state. `prune-state` also refuses to run on databases that need `opera db heal`.
+
 ### **2.2 Automatic pruning** <a href="#id-2.2-automatic-pruning" id="id-2.2-automatic-pruning"></a>
 
 The node already prunes new state by default, the same as `--gcmode light`. `--gcmode full` prunes more.
