@@ -150,12 +150,17 @@ Bootstrap from the published chaindata snapshot for your network instead.
 #### Check for an existing datadir
 
 Always extract a snapshot into a new folder, never over an existing datadir. If
-`build/datadir` already exists from an earlier start or attempt, do this from `VinuChain/`
-before the download:
+`build/datadir` already exists from an earlier start or attempt, follow the steps below.
 
-1. If a validator runs on this datadir, read
-   [How to stop a node](troubleshooting.md#how-to-stop-a-node) first. Stop the node and wait
-   until its process has ended. `pgrep -af opera` must not list it.
+**If the datadir belongs to a validator, don't use these steps.** Follow the recovery guide for
+[mainnet](../vinuchain-mainnet/snapshot-recovery.md) or
+[testnet](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash),
+which protect it from signing twice. The check for `chaindata/unfinished` in the box below is
+for validators too.
+
+For any other node, do this from `VinuChain/` before the download:
+
+1. Stop the node and wait until its process has ended. `pgrep -af opera` must not list it.
 2. Move the folder aside:
 
    ```bash
@@ -203,11 +208,7 @@ report from a real node ([#174](https://github.com/VinuChain/VinuChain/issues/17
 {% endhint %}
 
 Keep the old folder until the new node is in sync. Until then, the disk needs space for
-both folders and the download. If the datadir belongs to a validator, don't use these
-steps: follow the recovery guide for
-[mainnet](../vinuchain-mainnet/snapshot-recovery.md) or
-[testnet](../vinuchain-testnet/chain-upgrade-guide.md#warn-incoming-event-rejected-err-wrong-event-epoch-hash),
-which protect it from signing twice.
+both folders and the download.
 
 #### Download and extract
 

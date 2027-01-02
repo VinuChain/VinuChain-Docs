@@ -192,8 +192,8 @@ Omit `sudo -u <NODE_USER> -- env HOME="<NODE_HOME>"` if this shell already runs
 as the node user with the same `HOME`. Set `<DATADIR>` to the reported
 `DataDir`. When `IPCPath` is `"opera.ipc"`, set `<LOCAL_RPC>` to
 `<DATADIR>/opera.ipc`. If IPC is disabled, use an already configured loopback
-RPC endpoint; if none exists, stop and ask the upgrade coordinator for a local
-verification route. Since `v2.0.50-elemont`, `admin` calls such as
+RPC endpoint; if none exists, leave the node running and ask the upgrade coordinator
+for a local verification route before you go on. Since `v2.0.50-elemont`, `admin` calls such as
 `admin.nodeInfo.ports` only work over IPC. Without IPC, skip them and check that
 other nodes can reach the P2P port.
 
@@ -249,7 +249,7 @@ transaction-index-disabled error proves indexing is off. `null` is not proof by
 itself: check that this is the recorded datadir, the node is above block
 `14551915`, and its history has not been pruned. If the object still does not
 appear, the node is not ready. Enabling indexing now does not recreate old
-receipts; stop here and ask the VinuChain upgrade coordinator for a verified
+receipts; leave the node running, don't go on, and ask the VinuChain upgrade coordinator for a verified
 indexed snapshot and recovery plan.
 
 ### 3. Download and verify the published binary
