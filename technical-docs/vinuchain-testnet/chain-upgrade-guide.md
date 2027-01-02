@@ -934,7 +934,7 @@ Indexers batching block-range queries should paginate at ≤100 messages. Spread
 
 ### Pruning
 
-To free disk space, stop the node and run `opera snapshot prune-state`. See [Troubleshooting → Manual pruning](../nodes-and-validators/troubleshooting.md#id-2.1-manual-pruning).
+To free disk space, stop the node and run `opera snapshot prune-state`. For a validator, read [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) first. See [Troubleshooting → Manual pruning](../nodes-and-validators/troubleshooting.md#id-2.1-manual-pruning).
 
 Do not run `opera snapshot prune-gossip` or `opera snapshot prune-receipts` on any current version, v2.0.51 included. They delete data that the node still needs.
 

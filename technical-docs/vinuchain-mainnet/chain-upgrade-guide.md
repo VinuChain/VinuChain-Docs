@@ -445,7 +445,8 @@ lines, save, and check again. The running node is not restarted.
 TimeoutStopSec=900
 ```
 
-Then stop the node:
+For a validator, follow the rules at the top of this page before you stop it. Then stop the
+node:
 
 ```bash
 (
