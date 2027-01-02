@@ -465,12 +465,12 @@ Verify catch-up — attach with `./opera attach <datadir>/opera.ipc`:
 ./opera attach --exec 'vc.blockNumber' <datadir>/opera.ipc   # the local height
 
 # <HEIGHT>: a few blocks below the local height, the same in both commands
-# On mainnet, use https://rpc.vinuchain.org in the second command
+# On mainnet, use https://rpc.vinuchain.org in the last command
 ./opera attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' <datadir>/opera.ipc
 ./opera attach --exec 'var b = vc.getBlock(<HEIGHT>); b.hash + " " + b.stateRoot' https://testnet-rpc.vinuchain.org
 ```
 
-Both the `hash` and the `stateRoot` have to match. The `hash` is the ID of the event that decided the block, so it can match even when your node's state is wrong. An error such as `Cannot read property 'hash' of undefined` means that the node doesn't have that block yet. Check also that the local height keeps rising. On testnet, allow three minutes for that, because a gap between two blocks can last more than two. If a value differs or the height stands still, don't go on to the next step: leave validator mode off and [ask us](mailto:hello@vinuchain.org).
+Both the `hash` and the `stateRoot` have to match. The `hash` is the ID of the event that decided the block, so it can match even when your node's state is wrong. An error such as `Cannot read property 'hash' of undefined` means that the node doesn't have that block yet. Check also that the local height keeps rising. On testnet, allow five minutes for that, because a gap between two blocks can last almost three. If a value differs or the height stands still, don't go on to the next step: leave validator mode off and [ask us](mailto:hello@vinuchain.org).
 
 You should **not** see the `Removing p2p peer ... err="subprotocol error"` churn from [8.2](#id-8-2); if you do, you are still on a pre-`v2.0.8` binary.
 {% endstep %}

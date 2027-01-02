@@ -427,7 +427,7 @@ Version: 2.0.51-elemont
 
 ### Verify you're on the correct chain
 
-Confirm your node is on the same chain as the network. Run these commands in `$HOME/vinuchain-upgrade/build`, as the user that runs the node. Otherwise `opera.ipc` can refuse the connection. If a service runs the node as another user, put `sudo -u <user>` in front and use the full path of the binary:
+Confirm your node is on the same chain as the network. Run these commands in `$HOME/vinuchain-upgrade/build`, as the user that runs the node. Otherwise `opera.ipc` can refuse the connection. If a service runs the node as another user, write `sudo -u <user> <EXECSTART_PATH> attach --datadir <datadir>` in place of `./opera attach`. `<EXECSTART_PATH>` is the binary that the service starts:
 
 ```bash
 ./opera attach --exec 'vc.blockNumber' <datadir>/opera.ipc   # the local height
@@ -445,7 +445,7 @@ In Docker, run `opera` inside the container. In an image built from our Dockerfi
 docker exec opera opera attach --exec 'vc.blockNumber' /home/opera/.vinuchain/opera.ipc
 ```
 
-Then read the local height again after three minutes. It must be higher: a node that has stopped still matches on its older blocks. A healthy testnet can go more than two minutes without a new block.
+Then read the local height again after five minutes. It must be higher: a node that has stopped still matches on its older blocks. A healthy testnet can go almost three minutes without a new block.
 
 If a value differs or the height stands still, don't stop a validator because of that alone: [How to stop a node](../nodes-and-validators/troubleshooting.md#how-to-stop-a-node) says what to do first.
 {% endstep %}
