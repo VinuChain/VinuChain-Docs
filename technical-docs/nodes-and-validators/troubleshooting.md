@@ -106,13 +106,18 @@ If one host runs more than one opera process, treat each one as an **independent
 
 Restart them one at a time. **Before each stop, including the first**, check the current epoch's voting weights in the Opera console with the [SFC loaded](become-a-validator.md#initialize-sfc).
 
+{% hint style="warning" %}
+No check can show that a validator stopped a moment ago. Before you stop yours, agree with the other operators that nobody else stopped one in the last three minutes, and that nobody will stop one until yours sends events again.
+{% endhint %}
+
 * Set `var E = sfcc.currentEpoch()` and list the active validator IDs with `sfcc.getEpochValidatorIDs(E)`.
 * Read each ID's weight with `sfcc.getEpochReceivedStake(E, id)`. The `receivedStake` field from `getValidator` can change before those changes count toward consensus.
-* Add the weights of the validators you can confirm are emitting, excluding the one you plan to stop. Continue only if that sum is **at least 75%** of the weight of **all** active validators. The network stops at about two thirds, so don't plan close to that limit. If less than 75% would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). If the epoch changes, repeat the check.
+* Confirm which other validators are emitting. Use a synced node that isn't one of them, on a computer with a synchronized clock. In its console, `dag.getHeads("pending")` lists the IDs of the newest events, and `dag.getEvent(<ID>)` shows an event's `creator` (the validator ID), `seq`, `creationTime` (in nanoseconds since 1970) and `parents`. Follow the `parents` back until you have the newest event of each validator. Do this twice, at least two minutes apart. Count a validator only if its newest event has a higher `seq` than the first time and is less than 75 seconds old. One recent event is not enough. If you can't confirm a validator, count it as stopped.
+* Add the weights of the validators you confirmed, excluding the one you plan to stop. Continue only if that sum is **at least 75%** of the weight of **all** active validators. The network stops at about two thirds, so don't plan close to that limit. If less than 75% would stay online, or you aren't sure, ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org). If the epoch changes, repeat the check.
 
 1. `ps -eo pid,cmd | grep '[o]pera'` → note each PID and its full command line.
 2. Save the command line and working directory of the one you are restarting: `cat /proc/$PID/cmdline > "$HOME/node-$PID.cmdline.bin"` and `readlink /proc/$PID/cwd`. Keep one file per PID, and check that it isn't empty before you stop the process. Copying a 130-character public key by hand is error-prone.
-3. `kill -INT $PID`, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
+3. Check that `sfcc.currentEpoch()` still shows the same epoch, and that nobody else has stopped a validator since your check. If more than a minute has passed, repeat the check. Then run `kill -INT $PID`, for that process only. SIGINT gives opera time to close LevelDB cleanly. SIGKILL during a write corrupts chaindata.
 4. Wait at least 20 seconds, until the process has exited and the other validators are producing blocks.
 5. Relaunch it from the same working directory with the saved command line: `readarray -d '' argv < "$HOME/node-$PID.cmdline.bin"` (the same `$PID` you saved in step 2, even though that process has now exited), then `nohup "${argv[@]}" >> node.log 2>&1 &`.
 6. Before you touch the next one, confirm all of this. If any check fails or you can't complete it, stop the rollout.
