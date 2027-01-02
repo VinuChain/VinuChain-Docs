@@ -205,7 +205,7 @@ mkdir "$NEW" \
   && [ ! -e "$NEW/datadir/chaindata/unfinished" ] \
   && mv "$DD" "$DD.diverged.$NOW" \
   && mv -T "$NEW/datadir" "$DD" \
-  && rmdir "$NEW" \
+  && { rmdir "$NEW" || echo "other files from the archive are left in $NEW"; } \
   && du -sh "$DD" \
   && echo 'BLOCK PASSED' || echo 'STOPPED: a check failed, do not continue'
 ```
@@ -213,21 +213,32 @@ mkdir "$NEW" \
 The archive holds a `datadir/` directory. The block extracts it into a new folder next to
 your datadir, and swaps the two only if the extraction worked. Expect about 110 GB and
 `BLOCK PASSED`. If it prints `STOPPED`, don't start the node. Your old datadir is either
-still in place or at the `.diverged` path.
+still in place or at the `.diverged` path. Find it first. If it is still in place, delete the
+unfinished `.new` folder, which can take up to 110 GB, and run the block again. If it is at
+the `.diverged` path, [ask](#getting-help) before you go on.
 
 ## Step 6 — Put your identity back
 
 ```bash
-DD=<your datadir>
-B=<the backup directory from step 2>
-cp -a "$B/keystore"  "$DD/"
+(
+set -e
+DD="<your datadir>"
+B="<the backup directory from step 2>"  # the full path that step 2 printed
+test -d "$DD/chaindata"
 mkdir -p "$DD/go-opera"
-cp -a "$B/nodekey"   "$DD/go-opera/"
+if [ -d "$B/keystore" ]; then cp -a "$B/keystore" "$DD/"; else echo "not found: keystore"; fi
+cp -a "$B/nodekey" "$DD/go-opera/"
 rm -rf "$DD/go-opera/emitter"           # never keep one that came with the snapshot
-if [ -d "$B/emitter" ]; then cp -a "$B/emitter" "$DD/go-opera/"; fi
+if [ -d "$B/emitter" ]; then cp -a "$B/emitter" "$DD/go-opera/"; else echo "not found: emitter"; fi
 chown -R "$(id -un):$(id -gn)" "$DD"
 chmod 600 "$DD/go-opera/nodekey"
+)
+[ $? -eq 0 ] && echo 'COPY FINISHED' || echo 'STOPPED: a check failed, do not continue'
 ```
+
+Don't start the node unless this prints `COPY FINISHED`. Only a node that never validated may
+print `not found: keystore`. If a validator prints `not found: emitter`, follow the
+later-epoch rule of step 9 exactly.
 
 ## Step 7 — Start **without** validator flags
 
@@ -235,9 +246,24 @@ This is the step that protects you. Start as a plain syncing node — **no
 `--validator.id`, no `--validator.pubkey`, no `--validator.password`.** A node with no
 identity cannot doublesign.
 
+Before the start, [check for `chaindata/unfinished`](../nodes-and-validators/read-only-node.md#check-for-an-existing-datadir) in the restored datadir.
+
+If you start opera with `--config`, that file can also turn validation on. Use a copy of it
+without the sections `[Emitter.Validator]` and `[Emitter.Validator.PubKey]`. Before the
+start, check the flags that you are going to use:
+
+```bash
+<OPERA> --datadir "<your datadir>" <your other flags> dumpconfig | grep -A 5 '^\[Emitter.Validator\]'
+```
+
+It must print `ID = 0` and `Raw = []`. If not, don't start the node.
+
+Then start the node:
+
 ```bash
 OPERA=<absolute path of the opera binary that your node runs>
 "$OPERA" \
+  --datadir "<your datadir>" \
   --port 3000 \
   --nat "extip:<YOUR_PUBLIC_IP>" \
   --bootnodes "enode://678f242c2d60ed433c23bba0f9ea00982ea9bc5eb1d7f91337c23ccec5f41c9634705fa79994ba8f62ee893574451631a10f694cfa684f75524de79a7e50f890@54.244.138.80:3000,enode://e0d777bf4ef6318a748ffbd2c58d3b664f5132a02d711567a6df378504c49edbc3145b8f0105ea100988bd1bb57ac574a783d255b2b57abd65a5f0ae13954e77@35.161.54.139:3000,enode://0281626c7d7fc8696300688cbb19f3781aabd981d74cd16f3f5cd7885a32da4d1d9d64afbb2416b93654935a3088afbe1a4a05d823ff2146e5d1d0c2cbdeca46@188.165.195.122:3000" \
@@ -245,16 +271,6 @@ OPERA=<absolute path of the opera binary that your node runs>
 ```
 
 Keep every other flag exactly as it was — same datadir, same ports.
-
-If you start opera with `--config`, that file can also turn validation on. Use a copy of it
-without the sections `[Emitter.Validator]` and `[Emitter.Validator.PubKey]`. Before the
-start, check the flags that you are going to use:
-
-```bash
-<OPERA> <your flags> dumpconfig | grep -A 5 '^\[Emitter.Validator\]'
-```
-
-It must print `ID = 0` and `Raw = []`. If not, don't start the node.
 
 ## Step 8 — Confirm you are on the canonical chain
 

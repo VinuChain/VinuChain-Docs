@@ -88,8 +88,9 @@ First, install the required build tools:
 ```
 # Install go
 (validator)$ wget https://go.dev/dl/go1.26.12.linux-amd64.tar.gz
-(validator)$ sudo tar -xvf go1.26.12.linux-amd64.tar.gz
-(validator)$ sudo mv go /usr/local
+# If Go is already installed, move the old version aside first
+(validator)$ if [ -e /usr/local/go ]; then sudo mv /usr/local/go "/usr/local/go.old.$(date -u +%Y%m%dT%H%M%SZ)"; fi
+(validator)$ sudo tar -C /usr/local -xzf go1.26.12.linux-amd64.tar.gz
 ```
 
 Export the required Go paths:
@@ -171,15 +172,25 @@ before the download:
    Don't start the node unless this prints `COPY FINISHED`.
 
 {% hint style="warning" %}
-**Before you start the node, check for `chaindata/unfinished`,** while the node is stopped:
-`ls -ld -- "<datadir>/chaindata/unfinished"`. Only `No such file or directory` means that
-it isn't there. A first start from genesis that was interrupted can leave it behind. If it
-sits next to chain data that you want to keep, such as a restored snapshot, or if the check
-fails in another way, don't start the node on that folder and don't delete anything: the
-next start can remove all of `chaindata`. We reproduced this in automated tests on Linux
-with `v2.0.51-elemont`. We know of no report from a real node
-([#174](https://github.com/VinuChain/VinuChain/issues/174)). Keep the whole folder as it is
-and ask us first: [hello@vinuchain.org](mailto:hello@vinuchain.org).
+**Before you start a node on restored data, or on a folder that already had a first start,
+check for `chaindata/unfinished`.** Stop the node, wait until it has exited, and run this
+with the exact `--datadir` value of your node. Write the full path, without `~`:
+
+```bash
+ls -ld -- "<datadir>/chaindata" "<datadir>/chaindata/unfinished"
+```
+
+It is safe to go on only if `chaindata` is listed and the answer for `unfinished` is
+`No such file or directory`. If both are missing, the path may be wrong. A new install that
+has no `chaindata` yet doesn't need this check.
+
+A first start from genesis that was interrupted can leave `unfinished` behind. The next
+start can then remove all of `chaindata`, including data that was restored there later. If
+`unfinished` is there, `chaindata` is not found, or the check fails in another way, don't
+start the node and don't delete anything. Ask us first:
+[hello@vinuchain.org](mailto:hello@vinuchain.org). We reproduced this in automated tests on
+Linux with `v2.0.51-elemont`. We know of no report from a real node
+([#174](https://github.com/VinuChain/VinuChain/issues/174)).
 {% endhint %}
 
 Keep the old folder until the new node is in sync. Until then, the disk needs space for
@@ -246,8 +257,9 @@ refer to any trusted preset` instead, check that `opera version` prints `2.0.51-
 newer and check the sha256 again. Don't get around it with `--genesis.allowExperimental`.
 
 Replay takes much longer than extracting the snapshot. Wait for `Applied genesis state`
-in the log. If the node stops before that, start it again with the flag: it replays from
-the beginning, or logs `Genesis is already written` if the replay had already finished.
+in the log. If the node stops before that, and the folder holds nothing but this replay,
+start it again with the flag, even if `chaindata/unfinished` exists: it replays from the
+beginning, or logs `Genesis is already written` if the replay had already finished.
 After either line, leave the flag off.
 
 **Testnet:**
